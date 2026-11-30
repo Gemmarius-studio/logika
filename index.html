@@ -1003,36 +1003,14 @@ const BANK_WORD = [
 ];
 
 if (typeof module !== 'undefined') module.exports = { P, parse, show, eq, evalF, varsOf, rows, equivalent, classify, checkStep, diagnoseFormula, BANK_PROOF, parseSeq, BANK_WORD, TR_CURATED, proofHints, normalizeInput, mutations, genGood, subformulas, metaSubs, inst, ARG_FORMS, EQ_LAWS, EQ_FAKE, BANK_VALID, BANK_CONSIST, BANK_CLASSIFY, BANK_EQUIV, TPL_BASIC, TPL_COND, SCHEMAS, N, B, V };
-// ================= odvodené pravidlá a skratky (SI, TI) =================
+// ================= odvodené pravidlá a skratky (SI): len DM, HS, Impl (∧ a →), DS =================
 // v: varianty [premisy, záver]; eq: true = platí oboma smermi (—||—)
 const DRULES = {
   HS: { n: 'Hypotetický sylogizmus', g: 'usudok', v: [[['P → Q', 'Q → R'], 'P → R']] },
   DS: { n: 'Disjunktívny sylogizmus', g: 'usudok', v: [[['P ∨ Q', '¬P'], 'Q'], [['P ∨ Q', '¬Q'], 'P']] },
-  MPT: { n: 'Modus ponendo tollens', g: 'usudok', v: [[['¬(P ∧ Q)', 'P'], '¬Q'], [['¬(P ∧ Q)', 'Q'], '¬P']] },
-  JD: { n: 'Jednoduchá konštruktívna dilema', g: 'usudok', v: [[['(P → R) ∧ (Q → R)', 'P ∨ Q'], 'R'], [['P → R', 'Q → R', 'P ∨ Q'], 'R']] },
-  KD: { n: 'Komplexná konštruktívna dilema', g: 'usudok', v: [[['(P → Q) ∧ (R → S)', 'P ∨ R'], 'Q ∨ S'], [['P → Q', 'R → S', 'P ∨ R'], 'Q ∨ S']] },
-  JDD: { n: 'Jednoduchá deštruktívna dilema', g: 'usudok', v: [[['(P → Q) ∧ (P → R)', '¬Q ∨ ¬R'], '¬P'], [['P → Q', 'P → R', '¬Q ∨ ¬R'], '¬P']] },
-  DD: { n: 'Komplexná deštruktívna dilema', g: 'usudok', v: [[['(P → Q) ∧ (R → S)', '¬Q ∨ ¬S'], '¬P ∨ ¬R'], [['P → Q', 'R → S', '¬Q ∨ ¬S'], '¬P ∨ ¬R']] },
-  'ŠD': { n: 'Špeciálna dilema', g: 'usudok', v: [[['P → Q', '¬P → Q'], 'Q']] },
-  CM: { n: 'Claviov zákon', g: 'usudok', v: [[['P → ¬P'], '¬P'], [['¬P → P'], 'P']] },
-  ExFals: { n: 'Ex falso quodlibet', g: 'usudok', v: [[['P ∧ ¬P'], 'Q'], [['¬P ∧ P'], 'Q'], [['P', '¬P'], 'Q']] },
-  TC: { n: 'Pravdivý konzekvent', g: 'usudok', v: [[['P'], 'Q → P']] },
-  FA: { n: 'Nepravdivý antecedent', g: 'usudok', v: [[['¬P'], 'P → Q'], [['P'], '¬P → Q']] },
-  KA: { n: 'Komutácia antecedentov', g: 'usudok', v: [[['P → (Q → R)'], 'Q → (P → R)']] },
-  '↔PP': { n: 'Bikondicionál ponendo ponens', g: 'usudok', v: [[['P ↔ Q', 'P'], 'Q'], [['P ↔ Q', 'Q'], 'P']] },
-  '↔TT': { n: 'Bikondicionál tollendo tollens', g: 'usudok', v: [[['P ↔ Q', '¬P'], '¬Q'], [['P ↔ Q', '¬Q'], '¬P']] },
-  DM: { n: 'De Morganove zákony', g: 'ekv', eq: true, v: [[['¬(P ∨ Q)'], '¬P ∧ ¬Q'], [['¬(P ∧ Q)'], '¬P ∨ ¬Q'], [['P ∨ Q'], '¬(¬P ∧ ¬Q)'], [['P ∧ Q'], '¬(¬P ∨ ¬Q)']] },
-  Impl: { n: 'Materiálna implikácia', g: 'ekv', eq: true, v: [[['P → Q'], '¬P ∨ Q'], [['P → Q'], '¬(P ∧ ¬Q)'], [['¬(P → Q)'], 'P ∧ ¬Q'], [['¬P → Q'], 'P ∨ Q']] },
-  Transp: { n: 'Transpozícia (kontrapozícia)', g: 'ekv', eq: true, v: [[['P → Q'], '¬Q → ¬P'], [['P → ¬Q'], 'Q → ¬P'], [['¬P → Q'], '¬Q → P']] },
-  Exp: { n: 'Exportácia a importácia', g: 'ekv', eq: true, v: [[['(P ∧ Q) → R'], 'P → (Q → R)']] },
-  Com: { n: 'Komutativita', g: 'ekv', eq: true, v: [[['P ∨ Q'], 'Q ∨ P'], [['P ∧ Q'], 'Q ∧ P']] },
-  Asoc: { n: 'Asociativita', g: 'ekv', eq: true, v: [[['P ∨ (Q ∨ R)'], '(P ∨ Q) ∨ R'], [['P ∧ (Q ∧ R)'], '(P ∧ Q) ∧ R']] },
-  Dist: { n: 'Distributivita', g: 'ekv', eq: true, v: [[['P ∧ (Q ∨ R)'], '(P ∧ Q) ∨ (P ∧ R)'], [['P ∨ (Q ∧ R)'], '(P ∨ Q) ∧ (P ∨ R)']] },
-  Ekviv: { n: 'Materiálna ekvivalencia', g: 'ekv', eq: true, v: [[['P ↔ Q'], '(P → Q) ∧ (Q → P)'], [['P ↔ Q'], '(P ∧ Q) ∨ (¬P ∧ ¬Q)']] },
-  Taut: { n: 'Tautológia (idempotencia)', g: 'ekv', eq: true, v: [[['P'], 'P ∨ P'], [['P'], 'P ∧ P']] },
-  'Neg↔': { n: 'Negácia bikondicionálu', g: 'ekv', eq: true, v: [[['¬(P ↔ Q)'], '¬P ↔ Q'], [['¬(P ↔ Q)'], 'P ↔ ¬Q']] },
-  '↔Transp': { n: 'Transpozícia bikondicionálu', g: 'ekv', eq: true, v: [[['P ↔ Q'], '¬Q ↔ ¬P'], [['P ↔ ¬Q'], '¬P ↔ Q']] },
-  TI: { n: 'Zavedenie teorémy', g: 'ti', v: [[[], 'P ∨ ¬P'], [[], '¬P ∨ P'], [[], '¬(P ∧ ¬P)'], [[], 'P → P']] },
+  DM: { n: 'De Morganove zákony', g: 'ekv', eq: true, v: [[['¬(P ∨ Q)'], '¬P ∧ ¬Q'], [['¬(P ∧ Q)'], '¬P ∨ ¬Q']] },
+  Impl: { n: 'Vzťah medzi konjunkciou a kondicionálom', g: 'ekv', eq: true, v: [[['P → Q'], '¬(P ∧ ¬Q)'], [['¬(P → Q)'], 'P ∧ ¬Q']] },
+  Ekviv: { n: 'Definícia ↔', g: 'def', eq: true, v: [[['P ↔ Q'], '(P → Q) ∧ (Q → P)']] },
 };
 const DRULE_NAMES = Object.keys(DRULES);
 const D_PARSED = {};
@@ -1044,7 +1022,7 @@ for (const k of DRULE_NAMES) {
   }
   D_PARSED[k] = out;
 }
-const dLabel = r => (r === 'TI' ? 'TI' : DRULES[r] ? 'SI ' + r : r);
+const dLabel = r => (r === 'Ekviv' ? '↔ def.' : DRULES[r] ? 'SI ' + r : r);
 const dSchema = r => DRULES[r].v.map(([ps, c]) => `${ps.join(', ')} ${DRULES[r].eq ? '—||—' : '⊢'} ${c}`).join('; &nbsp;');
 // zhoda vzoru (metapremenné P, Q, R, S) s formulou
 function dMatch(pat, f, b) {
@@ -1711,7 +1689,7 @@ function proofBuilder(el, prem, concl, onEnd, opt = {}) {
     <div class="addline">
       <div><label class="lab">Nový riadok: formula</label><div class="fslot"></div></div>
       <div class="row2">
-        <div><label class="lab" for="rs">Pravidlo</label><select id="rs">${RULES.map(r => `<option>${r}</option>`).join('')}${opt.derived ? '<optgroup label="Odvodené úsudky (SI)">' + DRULE_NAMES.filter(r => DRULES[r].g === 'usudok').map(r => `<option value="${r}">${r} · ${DRULES[r].n}</option>`).join('') + '</optgroup><optgroup label="Ekvivalencie (SI)">' + DRULE_NAMES.filter(r => DRULES[r].g === 'ekv').map(r => `<option value="${r}">${r} · ${DRULES[r].n}</option>`).join('') + '</optgroup><optgroup label="Teorémy"><option value="TI">TI · zavedenie teorémy</option></optgroup>' : ''}</select></div>
+        <div><label class="lab" for="rs">Pravidlo</label><select id="rs">${RULES.map(r => `<option>${r}</option>`).join('')}${opt.derived ? '<optgroup label="Skratky (SI)">' + ['DM', 'HS', 'Impl', 'DS'].map(r => `<option value="${r}">${r} · ${DRULES[r].n}</option>`).join('') + '</optgroup><optgroup label="Definícia"><option value="Ekviv">↔ def.</option></optgroup>' : ''}</select></div>
         <div><label class="lab" for="cs">Citované riadky</label><input class="cites" id="cs" placeholder="napr. 1,3" inputmode="numeric"></div>
         <div style="align-self:end"><button class="btn primary addb">Pridať riadok</button></div>
       </div>
@@ -2344,22 +2322,12 @@ function autoProve(prem, concl, opt = {}) {
         }
         else if (DER && f.t === 'not' && f.a.t === 'or') ch = add(mk('DM', B('and', N(f.a.a), N(f.a.b)), [t])) || ch;
         else if (DER && f.t === 'not' && f.a.t === 'imp') ch = add(mk('Impl', B('and', f.a.a, N(f.a.b)), [t])) || ch;
-        else if (DER && f.t === 'not' && f.a.t === 'and') {
-          const a = find(ctx, f.a.a), b = find(ctx, f.a.b);
-          if (a) ch = add(mk('MPT', N(f.a.b), [t, a])) || ch;
-          if (b) ch = add(mk('MPT', N(f.a.a), [t, b])) || ch;
-        }
         else if (DER && f.t === 'or') {
           const na = find(ctx, N(f.a)), nb = find(ctx, N(f.b));
           if (na) ch = add(mk('DS', f.b, [t, na])) || ch;
           if (nb) ch = add(mk('DS', f.a, [t, nb])) || ch;
           if (!na && f.a.t === 'not' && !find(ctx, f.b)) { const z = find(ctx, f.a.a); if (z) ch = add(mk('DS', f.b, [t, mk('DN', N(N(z.f)), [z])])) || ch; }
           if (!nb && f.b.t === 'not' && !find(ctx, f.a)) { const z = find(ctx, f.b.a); if (z) ch = add(mk('DS', f.a, [t, mk('DN', N(N(z.f)), [z])])) || ch; }
-          for (const u of ctx) {
-            if (u.f.t !== 'imp' || !eq(u.f.a, f.a)) continue;
-            const w = ctx.find(x => x.f.t === 'imp' && eq(x.f.a, f.b) && eq(x.f.b, u.f.b));
-            if (w && !find(ctx, u.f.b)) { ch = add(mk('JD', u.f.b, [u, w, t])) || ch; break; }
-          }
         }
         else if (f.t === 'imp') {
           const a = find(ctx, f.a);
@@ -2377,7 +2345,6 @@ function autoProve(prem, concl, opt = {}) {
   }
   const pairIn = ctx => { for (const t of ctx) if (t.f.t === 'not') { const x = find(ctx, t.f.a); if (x) return [x, t]; } return null; };
   function exFalso(G, pr) {
-    if (DER) return mk('ExFals', G, [pr[0], pr[1]]);
     if (G.t === 'not') return mk('RAA', G, [hyp(G.a, 'raa'), pr[0], pr[1]]);
     const r = mk('RAA', N(N(G)), [hyp(N(G), 'raa'), pr[0], pr[1]]);
     return mk('DN', G, [r]);
@@ -2401,7 +2368,7 @@ function autoProve(prem, concl, opt = {}) {
         const u = ctx.find(x => x.f.t === 'imp' && eq(x.f.a, t.f.b) && eq(x.f.b, G.b));
         if (u) return mk('HS', G, [t, u]);
       }
-      for (const r of ['Transp', 'DM', 'Impl', 'Exp']) for (const t of ctx) if (t.f.t !== 'var' && dApply(r, [t.f], G)) return mk(r, G, [t]);
+      for (const r of ['DM', 'Impl']) for (const t of ctx) if (t.f.t !== 'var' && dApply(r, [t.f], G)) return mk(r, G, [t]);
     }
     if (G.t === 'iff') {
       const cj = B('and', B('imp', G.a, G.b), B('imp', G.b, G.a));
@@ -2665,7 +2632,7 @@ function solveProof(el, task) {
   }
   const lines = autoProve(prem, concl, { derived: !!task.derived });
   if (!lines) { el.innerHTML = '<div class="fb show info"><h4>Dôkaz sa nepodarilo nájsť</h4><p>Argument je platný (ukáže to tabuľka hodnôt), ale je príliš zložitý na automatické hľadanie dôkazu. Skús ho rozdeliť na menšie kroky.</p></div>'; return; }
-  const note = (hadIff ? '<p class="small muted">Pre ↔ sa používa definícia zo skrípt (↔ def., tu zapísaná ako SI Ekviv): X ↔ Y je to isté ako (X → Y) ∧ (Y → X).</p>' : '');
+  const note = (hadIff ? '<p class="small muted">Pre ↔ sa používa definícia zo skrípt (↔ def.): X ↔ Y je to isté ako (X → Y) ∧ (Y → X).</p>' : '');
   const box = document.createElement('div');
   el.innerHTML = ''; el.appendChild(box);
   proofWalk(box, lines, prem, concl, { note });
@@ -2737,8 +2704,8 @@ function viewSolver() {
 TAGS.si = ['Odvodené pravidlá a skratky (SI)', 'drid'];
 TAGS.tree = ['Pravidlá pravdivostného stromu', 'trule'];
 TAGS.treeread = ['Čítanie pravdivostného stromu', 'tread'];
-const D_BASIC_SET = ['HS', 'DS', 'MPT', 'JD', 'KD', 'DD', 'JDD', 'ŠD', 'CM'];
-const D_EQ_SET = ['DM', 'Impl', 'Transp', 'Exp', 'Com', 'Dist', 'Ekviv'];
+const D_BASIC_SET = ['HS', 'DS'];
+const D_EQ_SET = ['DM', 'Impl'];
 function dInst(rule, d) {
   const vs = D_PARSED[rule].filter(v => v.p.length);
   const v = pick(vs);
@@ -2760,7 +2727,7 @@ GEN.drid = {
     const pool = o.rules || D_BASIC_SET.concat(D_EQ_SET);
     const rule = pick(pool);
     const L = dInst(rule, d);
-    const others = shuffle(pool.filter(r => r !== rule)).slice(0, 5);
+    const others = shuffle(D_BASIC_SET.concat(D_EQ_SET).filter(r => r !== rule));
     const optsR = shuffle([rule].concat(others));
     const fs = L.slice(0, -1).map(l => l.f), target = L[L.length - 1].f;
     return {
@@ -2780,7 +2747,7 @@ GEN.drid = {
 GEN.drcon = {
   label: 'Použi odvodené pravidlo', desc: 'Napíš, čo daná skratka (SI) odvodí',
   gen(d, o) {
-    const pool = (o.rules || D_BASIC_SET.concat(D_EQ_SET)).filter(r => !['ExFals', 'TC', 'FA', 'TI'].includes(r));
+    const pool = (o.rules || D_BASIC_SET.concat(D_EQ_SET)).filter(r => DRULES[r] && DRULES[r].g !== 'def');
     const rule = pick(pool);
     const L = dInst(rule, d);
     const target = L[L.length - 1], prev = L.slice(0, -1);
@@ -2821,7 +2788,7 @@ GEN.dproof = {
     return {
       trains: ['si', 'cite'],
       mount(el, done) {
-        el.innerHTML = '<p class="q">Nájdi dôkaz. Môžeš použiť základné pravidlá aj odvodené (SI) a teorémy (TI). Skratka sa používa na celý riadok.</p><div class="pb"></div>';
+        el.innerHTML = '<p class="q">Nájdi dôkaz. Môžeš použiť základné pravidlá aj skratky DM, HS, Impl a DS. Skratka sa používa na celý riadok.</p><div class="pb"></div>';
         proofBuilder($('.pb', el), prem, concl, done, { derived: true });
       },
     };
@@ -3211,9 +3178,8 @@ const GLOSSARY = [
   ['spor(?![a-záäčďéíĺľňóôŕšťúýž]{3})', 'Spor', 'Situácia, keď platí nejaká formula aj jej negácia naraz (Y aj ¬Y). Niečo také nemôže nastať, preto bol niektorý predpoklad nesprávny.'],
   ['vetv', 'Vetva stromu', 'Jedna cesta v pravdivostnom strome zhora nadol. Predstavuje jednu možnosť, ako by mohli formuly platiť. Vetva sa uzavrie, keď je na nej formula aj jej negácia.'],
   ['substitúci', 'Substitúcia (SI)', 'Použitie už dokázaného úsudku alebo ekvivalencie ako hotovej skratky v dôkaze.'],
-  ['teorém', 'Teoréma', 'Formula, ktorá sa dá dokázať bez akýchkoľvek premís, napríklad P ∨ ¬P. Pravidlom TI ju možno zapísať na ktoromkoľvek riadku.'],
+  ['teorém', 'Teoréma', 'Formula, ktorá sa dá dokázať bez akýchkoľvek premís, napríklad P ∨ ¬P.'],
   ['transpozíci|kontrapozíci', 'Transpozícia', 'P → Q je to isté ako ¬Q → ¬P. Implikáciu otočíme a obe strany znegujeme.'],
-  ['dilem', 'Dilema', 'Úsudok z disjunkcie a dvoch implikácií: nastane jedna z dvoch možností a z každej niečo vyplýva.'],
   ['sylogizm', 'Sylogizmus', 'Úsudok z dvoch premís. Hypotetický: P → Q, Q → R, teda P → R. Disjunktívny: P ∨ Q, ¬P, teda Q.'],
   ['výrokov[a-záäčďéíĺľňóôŕšťúýž]* premenn', 'Výroková premenná', 'Písmeno (P, Q, R…), ktoré zastupuje jeden jednoduchý výrok.'],
 ];
@@ -3285,9 +3251,9 @@ const HOWTO = {
   proof: ['Pozri sa na záver. Implikácia: predpokladaj antecedent a cieľ je konzekvent (CP). Konjunkcia: dokáž oba členy (∧I). Negácia: MTT alebo RAA.', 'Pozri, čo sa dá z premís vybrať hneď: ∧E, MPP, MTT.', 'Ak je v premisách disjunkcia, rozober oba prípady (∨E).', 'Keď nič nezaberá: predpokladaj negáciu záveru, nájdi spor, RAA a DN.', 'Na konci skontroluj závislosti: záver smie závisieť len od premís.'],
   word: ['Prelož každú vetu zvlášť, premisy aj záver.', 'Slová preto, teda, z toho vyplýva uvádzajú záver.', 'Potom hľadaj protipríklad: premisy T a záver F. Ak neexistuje, argument je platný.'],
   wordproof: ['Prelož každú vetu zvlášť, premisy aj záver.', 'Zapíš premisy ako riadky dôkazu.', 'Ďalej postupuj ako pri každom dôkaze: tvar záveru, čo sa dá vybrať hneď, potom predpoklady.'],
-  drid: ['Spočítaj citované riadky a pozri ich tvar.', 'Dve implikácie za sebou sú HS. Disjunkcia a negácia jedného člena je DS. Negovaná konjunkcia a jeden člen je MPT.', 'Jeden citovaný riadok a iný tvar tej istej informácie je ekvivalencia (DM, Impl, Transp, Exp…).'],
+  drid: ['Spočítaj citované riadky a pozri ich tvar.', 'Dve implikácie za sebou sú HS. Disjunkcia a negácia jedného člena je DS.', 'Jeden citovaný riadok, ktorý len mení tvar, je DM (negácia pred zátvorkou s ∧ alebo ∨) alebo Impl (prechod medzi → a ∧).'],
   drcon: ['Nájdi v schéme pravidla, čo je P, Q, R.', 'Dosaď za ne časti citovaných riadkov, aj keď sú to celé zátvorky.', 'Skratka sa používa na celý riadok.'],
-  dproof: ['Postupuj ako pri základnom dôkaze, ale všímaj si miesta, kde skratka ušetrí kroky.', 'Reťaz implikácií spoj cez HS. Disjunkciu s negáciou člena rieš cez DS.', 'Negáciu zátvorky prepíš cez DM alebo Impl a pokračuj s jednoduchším tvarom.'],
+  dproof: ['Postupuj ako pri základnom dôkaze, ale všímaj si miesta, kde skratka ušetrí kroky.', 'Reťaz implikácií spoj cez HS. Disjunkciu s negáciou člena rieš cez DS.', 'Negáciu zátvorky prepíš cez DM (pri ∧ a ∨) alebo Impl (pri →) a pokračuj s jednoduchším tvarom.'],
   trule: ['Zapamätaj si tri veci, ktoré sa nevetvia: A ∧ B, ¬(A ∨ B), ¬(A → B).', 'Všetko ostatné sa vetví: A ∨ B, A → B, ¬(A ∧ B), A ↔ B, ¬(A ↔ B).', 'Pomôcka: pýtaj sa, kedy je formula pravdivá. Jeden spôsob znamená bez vetvenia, viac spôsobov znamená vetvy.'],
   tread: ['Prejdi každú vetvu zhora nadol.', 'Ak je na vetve formula aj jej negácia, vetva je uzavretá.', 'Všetky vetvy uzavreté znamená platný argument. Jedna otvorená stačí na neplatný.'],
   tbuild: ['Na začiatku sú premisy a negácia záveru.', 'Najprv rozkladaj formuly, ktoré sa nevetvia, strom bude menší.', 'Rozložený riadok si odškrtni a výsledok pripíš na každú otvorenú vetvu pod ním.', 'Vetvu uzavri hneď, ako sa na nej objaví formula a jej negácia.'],
@@ -3296,26 +3262,23 @@ const HOWTO = {
 const drow = rs => '<div class="tt"><table class="truth"><thead><tr><th>skratka</th><th>názov</th><th>schéma</th></tr></thead><tbody>' + rs.map(r => `<tr><td><b>${r}</b></td><td style="text-align:left;white-space:normal">${DRULES[r].n}</td><td style="text-align:left;white-space:normal">${DRULES[r].v.map(([ps, c]) => `${ps.join(', ')} ${DRULES[r].eq ? '—||—' : '⊢'} ${c}`).join('<br>')}</td></tr>`).join('') + '</tbody></table></div>';
 const treeEx = (seq, lim) => { const t = parseTask(seq); const T = buildTree(treeRoots(t)); return treeHTML(T, lim === undefined ? T.total : lim, { noNew: true }); };
 CHAPTERS.push(
-  { id: 'odvodene', part: 'Odvodené pravidlá', t: 'Odvodené pravidlá: úsudky (SI)', gens: ['drid'], opts: { rules: D_BASIC_SET }, html: `
-<p>Všetko sa dá dokázať desiatimi základnými pravidlami. <b>Odvodené pravidlá</b> sú úsudky, ktoré už niekto základnými pravidlami dokázal, a preto ich smieme použiť ako hotovú <b>skratku</b>. Dôkaz je potom kratší. V zdôvodnení sa píše <b>SI</b> (zavedenie substitúcie) a názov pravidla, napr. ${F_('1,2 SI HS')}.</p>
-${drow(['HS', 'DS', 'MPT', 'JD', 'KD', 'JDD', 'DD', 'ŠD', 'CM'])}
+  { id: 'odvodene', part: 'Odvodené pravidlá', t: 'Skratky: HS a DS', gens: ['drid'], opts: { rules: D_BASIC_SET }, html: `
+<p>Všetko sa dá dokázať desiatimi základnými pravidlami. <b>Skratky</b> (odvodené pravidlá) sú úsudky, ktoré už niekto základnými pravidlami dokázal, a preto ich smieme použiť ako jeden krok. Dôkaz je potom kratší. V zdôvodnení sa píše <b>SI</b> a názov, napr. ${F_('1,2 SI HS')}.</p>
+<p>Na kurze používame len štyri skratky: <b>De Morganove zákony (DM)</b>, <b>hypotetický sylogizmus (HS)</b>, <b>vzťah medzi konjunkciou a kondicionálom (Impl)</b> a <b>disjunktívny sylogizmus (DS)</b>. V tejto kapitole sú dva úsudky, HS a DS, v ďalšej DM a Impl.</p>
+${drow(['HS', 'DS'])}
 <h4>Ako si ich zapamätať</h4>
-<ul><li><b>HS</b>: reťaz. Ak z P ide Q a z Q ide R, tak z P ide R. Stredný člen vypadne.</li><li><b>DS</b>: vylučovanie. Platí jedno z dvoch, prvé neplatí, takže platí druhé.</li><li><b>MPT</b>: nemôžu platiť oba naraz, jeden platí, takže druhý nie.</li><li><b>Dilemy</b>: nastane jedna z dvoch možností a z každej niečo vyplýva. Jednoduchá dilema má v oboch prípadoch ten istý dôsledok, komplexná dva rôzne (preto je záver disjunkcia). Deštruktívna ide „odzadu“ ako MTT.</li><li><b>CM</b> (Claviov zákon): ak z P vyplýva jeho vlastná negácia, P neplatí.</li></ul>
+<ul><li><b>HS</b>: reťaz. Ak z P ide Q a z Q ide R, tak z P ide R. Stredný člen vypadne.</li><li><b>DS</b>: vylučovanie. Platí jedno z dvoch, jedno neplatí, takže platí druhé.</li></ul>
 ${pf([['1', 1, 'A → B', 'A'], ['2', 2, 'B → C', 'A'], ['3', 3, '¬C', 'A'], ['1,2', 4, 'A → C', '1,2 SI HS', 'reťaz dvoch implikácií'], ['1,2,3', 5, '¬A', '4,3 MTT']], 'Riešený príklad: A → B, B → C, ¬C ⊢ ¬A')}
 ${pf([['1', 1, 'P ∨ Q', 'A'], ['2', 2, '¬P', 'A'], ['1,2', 3, 'Q', '1,2 SI DS']], 'DS jedným krokom. Základnými pravidlami má ten istý dôkaz 9 riadkov (∨E a RAA).')}
-<h4>Ďalšie užitočné skratky</h4>
-${drow(['ExFals', 'TC', 'FA', 'KA', '↔PP', '↔TT'])}
-${box('warn', 'Pozor', `<p>Skratka sa používa na <b>celý riadok</b>. Tvar musí sedieť presne: pre DS potrebuješ presne negáciu jedného člena. Ak máš ${F_('¬P ∨ Q')} a ${F_('P')}, najprv urob ${F_('¬¬P')} cez DN.</p><p>Afirmácia konzekventu a negácia antecedentu nie sú pravidlá ani skratky, sú to chyby.</p>`)}` },
-  { id: 'ekvskr', part: 'Odvodené pravidlá', t: 'Ekvivalencie a teorémy (SI, TI)', gens: ['drid'], opts: { rules: D_EQ_SET }, html: `
-<p><b>Vzájomne odvoditeľné tvrdenia</b> (znak —||—) hovoria to isté iným tvarom. Riadok jedného tvaru môžeš prepísať na druhý, oboma smermi. Aj tu sa píše SI a názov.</p>
-${drow(['DM', 'Impl', 'Transp', 'Exp', 'Com', 'Asoc', 'Dist', 'Ekviv', 'Taut', 'Neg↔', '↔Transp'])}
-<h4>Tri najdôležitejšie</h4>
-<ul><li><b>De Morgan (DM)</b>: negácia pred zátvorkou sa „rozdá“ dovnútra a spojka sa prehodí: z ∧ je ∨ a naopak.</li><li><b>Materiálna implikácia (Impl)</b>: ${F_('P → Q')} je to isté ako ${F_('¬P ∨ Q')}. Negácia implikácie je ${F_('P ∧ ¬Q')}: antecedent platí a konzekvent nie.</li><li><b>Transpozícia (Transp)</b>: implikáciu otoč a obe strany zneguj: ${F_('P → Q')} je ${F_('¬Q → ¬P')}.</li></ul>
+${box('warn', 'Pozor', `<p>Skratka sa používa na <b>celý riadok</b>. Tvar musí sedieť presne: pre DS potrebuješ presne negáciu jedného člena. Ak máš ${F_('¬P ∨ Q')} a ${F_('P')}, najprv urob ${F_('¬¬P')} cez DN.</p><p>Pre HS musí byť konzekvent prvej implikácie presne antecedent druhej.</p><p>Afirmácia konzekventu a negácia antecedentu nie sú pravidlá ani skratky, sú to chyby.</p>`)}` },
+  { id: 'ekvskr', part: 'Odvodené pravidlá', t: 'Skratky: De Morgan a vzťah ∧ a →', gens: ['drid'], opts: { rules: D_EQ_SET }, html: `
+<p>Tieto dve skratky sú <b>vzájomne odvoditeľné tvrdenia</b> (znak —||—): hovoria to isté iným tvarom. Riadok jedného tvaru môžeš prepísať na druhý, oboma smermi. Píše sa SI a názov.</p>
+${drow(['DM', 'Impl'])}
+<ul><li><b>De Morgan (DM)</b>: negácia pred zátvorkou sa „rozdá“ dovnútra a spojka sa prehodí: z ∧ je ∨ a z ∨ je ∧. ${F_('¬(P ∧ Q)')} je ${F_('¬P ∨ ¬Q')}, ${F_('¬(P ∨ Q)')} je ${F_('¬P ∧ ¬Q')}.</li><li><b>Vzťah medzi konjunkciou a kondicionálom (Impl)</b>: implikácia ${F_('P → Q')} hovorí, že sa nestane, aby platilo P a neplatilo Q, teda ${F_('¬(P ∧ ¬Q)')}. A negácia implikácie ${F_('¬(P → Q)')} je ${F_('P ∧ ¬Q')}: antecedent platí a konzekvent nie.</li></ul>
 ${pf([['1', 1, '¬(P → Q)', 'A'], ['2', 2, 'Q ∨ R', 'A'], ['1', 3, 'P ∧ ¬Q', '1 SI Impl', 'negácia implikácie'], ['1', 4, '¬Q', '3 ∧E'], ['1,2', 5, 'R', '2,4 SI DS']], 'Riešený príklad: ¬(P → Q), Q ∨ R ⊢ R')}
-<h4>Teorémy (TI)</h4>
-<p><b>Teoréma</b> je formula dokázateľná bez premís. Pravidlom <b>TI</b> ju smieš napísať na ktorýkoľvek riadok, necituje nič a nemá žiadne závislosti. Najčastejšie sa používa vylúčenie tretieho ${F_('P ∨ ¬P')}, potom ${F_('¬(P ∧ ¬P)')} a ${F_('P → P')}.</p>
-${pf([['1', 1, 'P → Q', 'A'], ['2', 2, '¬P → Q', 'A'], ['', 3, 'P ∨ ¬P', 'TI', 'vylúčenie tretieho, bez závislostí'], ['1,2', 4, 'Q', '1,2,3 SI JD']], 'Riešený príklad: P → Q, ¬P → Q ⊢ Q')}
-${box('tip', 'Kedy siahnuť po skratke', `<p>Keď je pred zátvorkou negácia (DM, Impl), keď sú implikácie v reťazi (HS), keď máš disjunkciu a negáciu jej člena (DS), alebo keď záver vyzerá ako otočená implikácia (Transp).</p>`)}` },
+${pf([['1', 1, '¬(A ∨ B)', 'A'], ['2', 2, 'C → A', 'A'], ['1', 3, '¬A ∧ ¬B', '1 SI DM', 'negácia sa rozdá dovnútra, ∨ sa zmení na ∧'], ['1', 4, '¬A', '3 ∧E'], ['1,2', 5, '¬C', '2,4 MTT']], 'Riešený príklad: ¬(A ∨ B), C → A ⊢ ¬C')}
+${box('tip', 'Kedy siahnuť po skratke', `<p>Keď je pred zátvorkou negácia: pri ∧ alebo ∨ použi DM, pri → použi Impl. Keď sú implikácie v reťazi, použi HS. Keď máš disjunkciu a negáciu jej člena, použi DS.</p>`)}
+${box('info', 'Definícia ↔', `<p>Pre ↔ sa v dôkazoch používa definícia zo skrípt (↔ def.): ${F_('P ↔ Q')} je to isté ako ${F_('(P → Q) ∧ (Q → P)')}. Nie je to skratka, je to definícia spojky.</p>`)}` },
   { id: 'strom', part: 'Pravdivostné stromy', t: 'Pravdivostný strom', gens: ['trule'], html: `
 <p><b>Pravdivostný strom</b> je diagram, ktorým sa dá otestovať platnosť argumentu alebo tautológia bez celej tabuľky. Myšlienka: predpokladáme, že premisy platia a záver <b>neplatí</b>, a zisťujeme, či je to vôbec možné.</p>
 <ol><li>Na začiatok napíš pod seba premisy a <b>negáciu záveru</b>.</li><li>Zložené formuly postupne rozkladaj podľa pravidiel. Rozložený riadok si odškrtni (✓).</li><li>Niektoré pravidlá píšu výsledok pod seba, iné strom <b>vetvia</b>. Vetvenie znamená „buď jedno, alebo druhé“.</li><li>Vetva sa <b>uzavrie</b> (✕), keď je na nej nejaká formula aj jej negácia.</li><li>Všetky vetvy uzavreté: argument je <b>platný</b>. Aspoň jedna otvorená, na ktorej už nie je čo rozkladať: argument je <b>neplatný</b> a z vetvy prečítaš protipríklad.</li></ol>
@@ -3341,7 +3304,7 @@ ${box('info', 'V aplikácii', `<p>V záložke Riešiteľ si môžeš dať postav
 <h4>3. Preklad vety</h4>
 <ol><li>Podčiarkni jednoduché výroky a priraď im písmená.</li><li>Zakrúžkuj spojovacie slová. ${F_('a, ale, hoci')} je ∧, ${F_('alebo')} je ∨, ${F_('ak')} uvádza antecedent, ${F_('iba ak')} uvádza konzekvent, ${F_('vtedy a len vtedy')} je ↔.</li><li>Urči hlavnú spojku vety (čo spája celú vetu) a menšie časti daj do zátvoriek.</li><li>Skontroluj zápory: neguje sa jedno písmeno, alebo celá zátvorka („nie je pravda, že…“)?</li><li>Kontrola: prečítaj formulu späť po slovensky. Hovorí to isté?</li></ol>
 <h4>4. Dôkaz pravidlami</h4>
-<ol><li><b>Zapíš premisy</b> ako riadky s pravidlom A.</li><li><b>Pozri sa na záver</b> a vyber stratégiu: implikácia → predpokladaj antecedent (CP); konjunkcia → dokáž oba členy (∧I); negácia → MTT alebo RAA; disjunkcia → ∨I; jednoduchý výrok → MPP, ∧E, ∨E.</li><li><b>Vyber z premís, čo ide hneď</b>: konjunkcie rozober cez ∧E, kde máš implikáciu aj antecedent, urob MPP, kde implikáciu a negáciu konzekventu, urob MTT.</li><li><b>Disjunkcia v premisách</b>: rozbor prípadov (∨E). V oboch prípadoch musíš dôjsť k tomu istému.</li><li><b>Nevieš ďalej?</b> Predpokladaj negáciu toho, čo chceš, nájdi spor, RAA, potom DN.</li><li><b>Skontroluj závislosti</b>: posledný riadok smie závisieť len od premís. Ak tam je pomocný predpoklad, treba ho uvoľniť (CP, RAA, ∨E).</li><li><b>Skratky</b>: ak sú povolené odvodené pravidlá, pozri, či sa nedá použiť HS, DS, DM alebo Impl.</li></ol>
+<ol><li><b>Zapíš premisy</b> ako riadky s pravidlom A.</li><li><b>Pozri sa na záver</b> a vyber stratégiu: implikácia → predpokladaj antecedent (CP); konjunkcia → dokáž oba členy (∧I); negácia → MTT alebo RAA; disjunkcia → ∨I; jednoduchý výrok → MPP, ∧E, ∨E.</li><li><b>Vyber z premís, čo ide hneď</b>: konjunkcie rozober cez ∧E, kde máš implikáciu aj antecedent, urob MPP, kde implikáciu a negáciu konzekventu, urob MTT.</li><li><b>Disjunkcia v premisách</b>: rozbor prípadov (∨E). V oboch prípadoch musíš dôjsť k tomu istému.</li><li><b>Nevieš ďalej?</b> Predpokladaj negáciu toho, čo chceš, nájdi spor, RAA, potom DN.</li><li><b>Skontroluj závislosti</b>: posledný riadok smie závisieť len od premís. Ak tam je pomocný predpoklad, treba ho uvoľniť (CP, RAA, ∨E).</li><li><b>Skratky</b>: ak sú povolené, pozri, či sa nedá použiť DM, HS, Impl alebo DS.</li></ol>
 ${pf([['1', 1, 'P → (Q ∨ R)', 'A'], ['2', 2, '¬Q', 'A'], ['3', 3, 'P', 'A', 'záver je implikácia, predpokladáme antecedent'], ['1,3', 4, 'Q ∨ R', '1,3 MPP', 'vyberieme, čo ide hneď'], ['1,2,3', 5, 'R', '4,2 SI DS', 'disjunkcia a negácia člena'], ['1,2', 6, 'P → R', '3,5 CP', 'predpoklad 3 sa uvoľnil']], 'Ukážka postupu: P → (Q ∨ R), ¬Q ⊢ P → R')}
 <h4>5. Slovná úloha</h4>
 <ol><li>Nájdi záver (preto, teda, z toho vyplýva). Všetko ostatné sú premisy.</li><li>Prelož každú vetu zvlášť podľa bodu 3.</li><li>Zapíš argument ako sekvent: premisy ⊢ záver.</li><li>Rozhodni o platnosti (bod 2) a ak je platný, dokáž ho (bod 4).</li></ol>
@@ -3886,12 +3849,12 @@ const LEVELS = [
     th: '<p>Úsudok v prirodzenom jazyku najprv prelož podľa schémy (každá premisa a záver zvlášť). Potom rozhodni, či je platný. Ak nie je, nájdi protipríklad.</p><p>Na preklad platí všetko z levelov 8 a 9: D – N, „ak“ vs. „iba ak“, „ale“ = ∧.</p>' },
   { part: 'Slovné úlohy', t: 'Slovné úlohy: dôkaz', mix: [['wordproof', {}, 1]], d: [1, 5], n: 4, pass: 3,
     th: '<p>Ako v skriptách v časti F: prelož úsudok a nájdi jeho dôkaz základnými pravidlami. Dôkaz sa robí so vzorovým prekladom, aby sedeli tvary formúl.</p>' },
-  { part: 'Odvodené pravidlá', t: 'Odvodené úsudky: HS, DS, MPT, dilemy', mix: [['drid', { rules: D_BASIC_SET }, 1], ['drcon', { rules: D_BASIC_SET }, 1]], d: [1, 3], n: 8, pass: 6,
-    th: '<p>Odvodené pravidlá sú hotové úsudky, ktoré smieš použiť ako skratku. V zdôvodnení sa píše SI a názov.</p><ul><li><b>HS</b>: P → Q, Q → R ⊢ P → R</li><li><b>DS</b>: P ∨ Q, ¬P ⊢ Q</li><li><b>MPT</b>: ¬(P ∧ Q), P ⊢ ¬Q</li><li><b>JD</b>: P → R, Q → R, P ∨ Q ⊢ R</li><li><b>KD</b>: P → Q, R → S, P ∨ R ⊢ Q ∨ S</li><li><b>DD</b>: P → Q, R → S, ¬Q ∨ ¬S ⊢ ¬P ∨ ¬R</li><li><b>CM</b>: P → ¬P ⊢ ¬P</li></ul>' },
-  { part: 'Odvodené pravidlá', t: 'Ekvivalencie: DM, Impl, Transp a ďalšie', mix: [['drid', { rules: D_EQ_SET }, 1], ['drcon', { rules: D_EQ_SET }, 1]], d: [1, 3], n: 8, pass: 6,
-    th: '<p>Vzájomne odvoditeľné tvrdenia (—||—) hovoria to isté iným tvarom. Riadok môžeš prepísať oboma smermi.</p><ul><li><b>DM</b>: ¬(P ∨ Q) —||— ¬P ∧ ¬Q a ¬(P ∧ Q) —||— ¬P ∨ ¬Q</li><li><b>Impl</b>: P → Q —||— ¬P ∨ Q a ¬(P → Q) —||— P ∧ ¬Q</li><li><b>Transp</b>: P → Q —||— ¬Q → ¬P</li><li><b>Exp</b>: (P ∧ Q) → R —||— P → (Q → R)</li><li><b>Dist</b>, <b>Com</b>, <b>Ekviv</b>: pozri teóriu.</li></ul>' },
+  { part: 'Odvodené pravidlá', t: 'Skratky: HS a DS', mix: [['drid', { rules: D_BASIC_SET }, 1], ['drcon', { rules: D_BASIC_SET }, 1]], d: [1, 3], n: 8, pass: 6,
+    th: '<p>Odvodené pravidlá sú hotové úsudky, ktoré smieš použiť ako skratku. V zdôvodnení sa píše SI a názov.</p><ul><li><b>HS</b> (hypotetický sylogizmus): P → Q, Q → R ⊢ P → R</li><li><b>DS</b> (disjunktívny sylogizmus): P ∨ Q, ¬P ⊢ Q a P ∨ Q, ¬Q ⊢ P</li></ul>' },
+  { part: 'Odvodené pravidlá', t: 'Skratky: De Morgan a vzťah ∧ a →', mix: [['drid', { rules: D_EQ_SET }, 1], ['drcon', { rules: D_EQ_SET }, 1]], d: [1, 3], n: 8, pass: 6,
+    th: '<p>Vzájomne odvoditeľné tvrdenia (—||—) hovoria to isté iným tvarom. Riadok môžeš prepísať oboma smermi.</p><ul><li><b>DM</b> (De Morgan): ¬(P ∨ Q) —||— ¬P ∧ ¬Q a ¬(P ∧ Q) —||— ¬P ∨ ¬Q</li><li><b>Impl</b> (vzťah konjunkcie a kondicionálu): P → Q —||— ¬(P ∧ ¬Q) a ¬(P → Q) —||— P ∧ ¬Q</li></ul>' },
   { part: 'Odvodené pravidlá', t: 'Dôkazy so skratkami', mix: [['dproof', {}, 1]], d: [1, 5], n: 4, pass: 3,
-    th: '<p>V dôkaze môžeš použiť všetkých 10 základných pravidiel, odvodené pravidlá (SI) aj teorémy (TI). V zozname pravidiel sú pod základnými. Skratka sa používa na celý riadok a tvar musí sedieť presne.</p><p>Keď sa vzdáš, uvidíš celé riešenie krok za krokom.</p>' },
+    th: '<p>V dôkaze môžeš použiť všetkých 10 základných pravidiel a štyri skratky: DM, HS, Impl a DS. V zozname pravidiel sú pod základnými. Skratka sa používa na celý riadok a tvar musí sedieť presne.</p><p>Keď sa vzdáš, uvidíš celé riešenie krok za krokom.</p>' },
   { part: 'Pravdivostné stromy', t: 'Strom: pravidlá rozkladu', mix: [['trule', {}, 1]], d: [1, 3], n: 8, pass: 6,
     th: '<p>V pravdivostnom strome sa každá zložená formula rozkladá na jednoduchšie.</p><p><b>Bez vetvenia</b> (píše sa pod seba): A ∧ B dá A, B. ¬(A ∨ B) dá ¬A, ¬B. ¬(A → B) dá A, ¬B. ¬¬A dá A.</p><p><b>S vetvením</b>: A ∨ B na A | B. A → B na ¬A | B. ¬(A ∧ B) na ¬A | ¬B. A ↔ B na A, B | ¬A, ¬B. ¬(A ↔ B) na A, ¬B | ¬A, B.</p>' },
   { part: 'Pravdivostné stromy', t: 'Strom: stavba a platnosť argumentu', mix: [['tbuild', {}, 2], ['tread', {}, 1]], d: [1, 4], n: 5, pass: 4,
