@@ -271,6 +271,12 @@ table.truth th.cur, table.truth td.cur { outline: 2px solid var(--accent); outli
 .venn .vcirc.e2 { fill: var(--ok); fill-opacity: .10; stroke: var(--ok); }
 .venn .vlab { font: 600 13px var(--font-body); fill: var(--ink); }
 .venn .vx line { stroke: var(--bad); stroke-width: 3; stroke-linecap: round; }
+.venn .vnum { font: 700 11px var(--font-body); fill: var(--bad); opacity: .75; pointer-events: none; }
+.lsq { width: 100%; max-width: 360px; height: auto; display: block; margin: 0 auto; }
+.lsq-l line { stroke: var(--muted); stroke-width: 1.5; }
+.lsq-t text { font: 700 15px var(--font-body); fill: var(--ink); text-anchor: middle; }
+.lsq-s text { font: 500 11.5px var(--font-body); fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.ex .lsq-s text, .tbox .lsq-s text { stroke: var(--sunk); }
 .venn .vhi { fill: var(--warn); fill-opacity: .25; }
 .venn .vsh-bg { fill: var(--muted); fill-opacity: .18; }
 .venn .vsh-ln { stroke: var(--muted); stroke-width: 2.5; }
@@ -3400,7 +3406,8 @@ function vennSVG(n, st) {
     if (st.shade && st.shade.has(m)) body += `<g fill="url(#${id}h)">${regPath(m)}</g>`;
   }
   body += G.c.map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" class="vcirc"/>`).join('');
-  body += (st.xs || []).map(([x, y]) => `<g class="vx"><line x1="${x - 7}" y1="${y - 7}" x2="${x + 7}" y2="${y + 7}"/><line x1="${x + 7}" y1="${y - 7}" x2="${x - 7}" y2="${y + 7}"/></g>`).join('');
+  body += (st.xs || []).map(([x, y]) => `<g class="vx"><line x1="${x - 8}" y1="${y}" x2="${x + 8}" y2="${y}"/><line x1="${x}" y1="${y - 8}" x2="${x}" y2="${y + 8}"/></g>`).join('');
+  if (n === 3 && st.nums !== false) body += Object.entries({ 1: 1, 3: 2, 2: 3, 5: 4, 7: 5, 6: 6, 4: 7 }).map(([m, k]) => { const [cx, cy] = V_CENT[3][m]; const dx = { 1: -14, 2: 0, 3: 14, 4: -10, 5: 0, 6: 10, 7: -14 }[k], dy = { 2: -14, 5: 19 }[k] || -11; return `<text x="${cx + dx}" y="${cy + dy}" class="vnum" text-anchor="middle">${k}</text>`; }).join('');
   body += (st.names || []).map((t, i) => `<text x="${G.lab[i][0]}" y="${G.lab[i][1]}" class="vlab" text-anchor="middle">${esc(t)}</text>`).join('');
   return `<svg class="venn" viewBox="0 0 ${G.w} ${G.h}" role="img" aria-label="Vennov diagram"><defs>${defs}</defs><rect x="2" y="2" width="${G.w - 4}" height="${G.h - 4}" rx="8" class="vbox"/>${body}</svg>`;
 }
@@ -3416,7 +3423,7 @@ function qRegions(n, st) {
   return vRegions(n).filter(pos);
 }
 const qUniversal = q => q === 'A' || q === 'E';
-// výsledok premís: zatienené oblasti a X (jedna oblasť alebo čiara medzi dvoma)
+// výsledok premís: vyšrafované oblasti a + (jedna oblasť alebo čiara medzi dvoma)
 function vennOf(n, stmts) {
   const shade = new Set();
   stmts.filter(s => qUniversal(s.q)).forEach(s => qRegions(n, s).forEach(m => shade.add(m)));
@@ -3502,11 +3509,11 @@ GEN.vrel = {
   },
 };
 function pickTerms(k) { return shuffle(V_TERMS).slice(0, k); }
-// interaktívne kreslenie: klik cykluje prázdne → tieň → X
+// interaktívne kreslenie: klik cykluje prázdne → šrafovanie → +
 function vennEditor(el, n, names) {
   const shade = new Set(), xs = new Set();
   const draw = () => {
-    el.innerHTML = vennSVG(n, { shade, names, xs: [...xs].map(m => V_CENT[n][m]) }) + '<p class="small muted">Ťukni na časť diagramu: prvé ťuknutie ju vytieňuje (je prázdna), druhé do nej dá X (niečo v nej je), tretie ju vymaže.</p>';
+    el.innerHTML = vennSVG(n, { shade, names, xs: [...xs].map(m => V_CENT[n][m]) }) + '<p class="small muted">Ťukni na časť diagramu: prvé ťuknutie ju vyšrafovanieuje (je prázdna), druhé do nej dá + (niečo v nej je), tretie ju vymaže.</p>';
     $('svg', el).addEventListener('click', e => {
       if (el.dataset.locked) return;
       const svg = $('svg', el), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
@@ -3525,13 +3532,13 @@ function checkDrawing(n, stmts, ed) {
   const msgs = [];
   let ok = true;
   const missing = [...want.shade].filter(m => !ed.shade.has(m)), extra = [...ed.shade].filter(m => !want.shade.has(m));
-  if (missing.length) { ok = false; msgs.push('Niektorá časť, ktorá má byť prázdna, nie je vytieňovaná.'); }
-  if (extra.length) { ok = false; msgs.push('Vytieňovaná je aj časť, o ktorej výroky nič nehovoria. Tieňuje sa len to, čo je určite prázdne.'); }
+  if (missing.length) { ok = false; msgs.push('Niektorá časť, ktorá má byť prázdna, nie je vyšrafovanieovaná.'); }
+  if (extra.length) { ok = false; msgs.push('Vyšrafovanieovaná je aj časť, o ktorej výroky nič nehovoria. Šrafuje sa len to, čo je určite prázdne.'); }
   const allCand = new Set(want.xinfo.flatMap(x => x.cand));
-  if ([...ed.xs].some(m => !allCand.has(m))) { ok = false; msgs.push('X je v časti, kde podľa výrokov nemusí nič byť.'); }
+  if ([...ed.xs].some(m => !allCand.has(m))) { ok = false; msgs.push('+ je v časti, kde podľa výrokov nemusí nič byť.'); }
   let onLine = false;
   want.xinfo.forEach(x => {
-    if (!x.cand.some(m => ed.xs.has(m))) { ok = false; msgs.push(`Chýba X pre výrok „${x.st.txt}“.`); }
+    if (!x.cand.some(m => ed.xs.has(m))) { ok = false; msgs.push(`Chýba + pre výrok „${x.st.txt}“.`); }
     if (x.cand.length > 1) onLine = true;
   });
   return { ok, msgs, onLine, want };
@@ -3548,7 +3555,7 @@ GEN.vdraw = {
         el.innerHTML = `<p class="q">Nakresli Vennov diagram výroku:</p><p class="big" style="white-space:normal;font-family:var(--font-body)">${esc(st.txt)}</p><div class="vwrap ved"></div><div class="row" style="margin-top:10px"><button class="btn primary chk">Skontrolovať</button><button class="btn ghost show">Ukázať riešenie</button></div><div class="fb"></div>`;
         const ed = vennEditor($('.ved', el), 2, [s, p]);
         let reported = false;
-        const solution = () => { const w = vennOf(2, [st]); return `<div class="vwrap">${vennSVG(2, { shade: w.shade, xs: w.xs, names: [s, p] })}</div><p>${esc(st.txt)} je ${QNAME[q]} výrok, v predikátovej logike ${F_(QSYM[q]('S', 'P'))}. ${qUniversal(q) ? `Hovorí, že časť ${q === 'A' ? '„S, ktoré nie sú P“' : '„S, ktoré sú P“'} je <b>prázdna</b>, preto sa vytieňuje.` : `Hovorí, že v časti ${q === 'I' ? '„S, ktoré sú P“' : '„S, ktoré nie sú P“'} <b>niečo je</b>, preto sa do nej dá X.`}</p>`; };
+        const solution = () => { const w = vennOf(2, [st]); return `<div class="vwrap">${vennSVG(2, { shade: w.shade, xs: w.xs, names: [s, p] })}</div><p>${esc(st.txt)} je ${QNAME[q]} výrok, v predikátovej logike ${F_(QSYM[q]('S', 'P'))}. ${qUniversal(q) ? `Hovorí, že časť ${q === 'A' ? '„S, ktoré nie sú P“' : '„S, ktoré sú P“'} je <b>prázdna</b>, preto sa vyšrafovanieuje.` : `Hovorí, že v časti ${q === 'I' ? '„S, ktoré sú P“' : '„S, ktoré nie sú P“'} <b>niečo je</b>, preto sa do nej dá +.`}</p>`; };
         const end = ok => { if (!reported) { reported = true; ed.lock(); done({ ok, tags: ok ? [] : ['venn'] }); } $('.chk', el).disabled = true; $('.show', el).disabled = true; };
         $('.chk', el).addEventListener('click', () => {
           const r = checkDrawing(2, [st], ed);
@@ -3570,11 +3577,11 @@ GEN.vread = {
     return {
       trains: ['venn'],
       mount(el, done) {
-        el.innerHTML = `<p class="q">Ktorý výrok zobrazuje diagram? Vytieňovaná časť je prázdna, X znamená, že tam niečo je.</p><div class="vwrap">${vennSVG(2, { shade: w.shade, xs: w.xs, names: [s, p] })}</div><div class="choices col"></div><div class="fb"></div>`;
+        el.innerHTML = `<p class="q">Ktorý výrok zobrazuje diagram? Vyšrafovanieovaná časť je prázdna, + znamená, že tam niečo je.</p><div class="vwrap">${vennSVG(2, { shade: w.shade, xs: w.xs, names: [s, p] })}</div><div class="choices col"></div><div class="fb"></div>`;
         const opts = ['A', 'E', 'I', 'O'].map(k => ({ label: QTXT[k](s, p), value: k })).concat([{ label: QTXT.A(p, s), value: 'A2' }]);
         choiceButtons($('.choices', el), shuffle(opts), u => {
           const ok = u === q;
-          feedback($('.fb', el), ok ? 'ok' : 'bad', ok ? 'Správne' : 'Nie', `<p>${esc(QTXT[q](s, p))} ${qUniversal(q) ? 'Všeobecný výrok tvrdí, že niečo neexistuje, preto sa kreslí tieňom.' : 'Čiastočný výrok tvrdí, že niečo existuje, preto sa kreslí krížikom X.'}</p>`);
+          feedback($('.fb', el), ok ? 'ok' : 'bad', ok ? 'Správne' : 'Nie', `<p>${esc(QTXT[q](s, p))} ${qUniversal(q) ? 'Všeobecný výrok tvrdí, že niečo neexistuje, preto sa kreslí šrafovaním.' : 'Čiastočný výrok tvrdí, že niečo existuje, preto sa kreslí znamienkom +.'}</p>`);
           done({ ok, tags: ok ? [] : ['venn'] });
           return q;
         });
@@ -3606,16 +3613,16 @@ function sylExplain(sy) {
   const c = sy.concl, rs = qRegions(3, c);
   const steps = [];
   const order = sy.prem.slice().sort((a, b) => (qUniversal(a.q) ? 0 : 1) - (qUniversal(b.q) ? 0 : 1));
-  order.forEach((p, i) => steps.push(qUniversal(p.q) ? `<li>„${esc(p.txt)}“ je všeobecný výrok, preto vytieňujeme časť, ktorá je podľa neho prázdna.</li>` : `<li>„${esc(p.txt)}“ je čiastočný výrok, preto kreslíme X. ${(() => { const x = w.xinfo.find(z => z.st === p); return x.cand.length === 1 ? 'Jedna z možných častí je už vytieňovaná, takže X ide jednoznačne do zvyšnej.' : x.cand.length === 2 ? 'Do ktorej z dvoch častí patrí, nevieme, preto X kreslíme <b>na čiaru</b> medzi ne.' : ''; })()}</li>`));
-  if (sy.prem.some(p => qUniversal(p.q)) && sy.prem.some(p => !qUniversal(p.q))) steps.unshift('<li>Najprv kreslíme všeobecné výroky (tieň), až potom čiastočné (X). Tak X skončí na správnom mieste.</li>');
+  order.forEach((p, i) => steps.push(qUniversal(p.q) ? `<li>„${esc(p.txt)}“ je všeobecný výrok, preto vyšrafovanieujeme časť, ktorá je podľa neho prázdna.</li>` : `<li>„${esc(p.txt)}“ je čiastočný výrok, preto kreslíme +. ${(() => { const x = w.xinfo.find(z => z.st === p); return x.cand.length === 1 ? 'Jedna z možných častí je už vyšrafovanieovaná, takže + ide jednoznačne do zvyšnej.' : x.cand.length === 2 ? 'Do ktorej z dvoch častí patrí, nevieme, preto + kreslíme <b>na čiaru</b> medzi ne.' : ''; })()}</li>`));
+  if (sy.prem.some(p => qUniversal(p.q)) && sy.prem.some(p => !qUniversal(p.q))) steps.unshift('<li>Najprv kreslíme všeobecné výroky (šrafovanie), až potom čiastočné (+). Tak + skončí na správnom mieste.</li>');
   let verdict;
   if (qUniversal(c.q)) {
     const all = rs.every(m => w.shade.has(m));
-    verdict = all ? `Záver „${esc(c.txt)}“ by vyžadoval, aby bola vytieňovaná určitá časť kruhov S a P. Tá už vytieňovaná <b>je</b>, takže záver je v diagrame zakreslený a úsudok je <b>platný</b>.` : `Záver „${esc(c.txt)}“ by vyžadoval vytieňovanú časť, ktorá vytieňovaná <b>nie je</b>. Premisy to nezaručujú, úsudok je <b>neplatný</b>.`;
+    verdict = all ? `Záver „${esc(c.txt)}“ by vyžadoval, aby bola vyšrafovanieovaná určitá časť kruhov S a P. Tá už vyšrafovanieovaná <b>je</b>, takže záver je v diagrame zakreslený a úsudok je <b>platný</b>.` : `Záver „${esc(c.txt)}“ by vyžadoval vyšrafovanieovanú časť, ktorá vyšrafovanieovaná <b>nie je</b>. Premisy to nezaručujú, úsudok je <b>neplatný</b>.`;
   } else {
     const sure = w.xinfo.some(x => x.cand.length && x.cand.every(m => rs.includes(m)));
     const maybe = w.xinfo.some(x => x.cand.some(m => rs.includes(m)));
-    verdict = sure ? `Záver „${esc(c.txt)}“ tvrdí, že v istej časti niečo je. X tam z premís <b>určite</b> je, takže úsudok je <b>platný</b>.` : maybe ? `Záver „${esc(c.txt)}“ by potreboval X v istej časti, ale X leží na čiare, takže nevieme, či je naozaj tam. Úsudok je <b>neplatný</b>.` : `Záver „${esc(c.txt)}“ by potreboval X v istej časti, ale žiadne X tam nie je. Úsudok je <b>neplatný</b>.`;
+    verdict = sure ? `Záver „${esc(c.txt)}“ tvrdí, že v istej časti niečo je. + tam z premís <b>určite</b> je, takže úsudok je <b>platný</b>.` : maybe ? `Záver „${esc(c.txt)}“ by potreboval + v istej časti, ale + leží na čiare, takže nevieme, či je naozaj tam. Úsudok je <b>neplatný</b>.` : `Záver „${esc(c.txt)}“ by potreboval + v istej časti, ale žiadne + tam nie je. Úsudok je <b>neplatný</b>.`;
   }
   return { w, html: `<ol class="sexpl">${steps.join('')}</ol><p style="margin-top:8px">${verdict}</p>`, hi: new Set(rs) };
 }
@@ -3651,7 +3658,7 @@ GEN.vsyl = {
           if (!r.ok) { drawOk = false; tags.push('venn'); }
           const w = r.want;
           $('.ved', el).innerHTML = vennSVG(3, { shade: w.shade, xs: w.xs, names: sy.names });
-          feedback($('.fb', el), r.ok ? 'ok' : 'bad', r.ok ? 'Diagram je správne' : 'Diagram nie je celkom správne', (r.ok ? '' : r.msgs.map(m => `<p>${m}</p>`).join('')) + (r.onLine ? '<p>Pozor: keď X môže byť v dvoch častiach, kreslí sa <b>na čiaru</b> medzi ne. Tu je to už opravené.</p>' : '') + '<p class="small muted">Diagram teraz ukazuje správne zakreslené premisy.</p>');
+          feedback($('.fb', el), r.ok ? 'ok' : 'bad', r.ok ? 'Diagram je správne' : 'Diagram nie je celkom správne', (r.ok ? '' : r.msgs.map(m => `<p>${m}</p>`).join('')) + (r.onLine ? '<p>Pozor: keď + môže byť v dvoch častiach, kreslí sa <b>na čiaru</b> medzi ne. Tu je to už opravené.</p>' : '') + '<p class="small muted">Diagram teraz ukazuje správne zakreslené premisy.</p>');
           ask();
         });
       },
@@ -3659,12 +3666,12 @@ GEN.vsyl = {
   },
 };
 HOWTO.vrel = ['Predstav si všetky veci, ktoré pod prvý pojem patria, a všetky, ktoré patria pod druhý.', 'Je každý prvý aj druhý? A naopak? Ak oboje, je to totožnosť. Ak len prvé, podraďovanie.', 'Majú spoločné prvky, ale každý má aj vlastné? Kríženie. Nemajú nič spoločné? Vylučovanie.'];
-HOWTO.vdraw = ['Nakresli dva kruhy, S vľavo a P vpravo.', '„Všetci S sú P“: časť S mimo P je prázdna, vytieňuj ju.', '„Žiadni S nie sú P“: prienik S a P je prázdny, vytieňuj ho.', '„Niektorí S sú P“: X do prieniku. „Niektorí S nie sú P“: X do časti S mimo P.'];
-HOWTO.vread = ['Tieň znamená prázdnu časť, teda všeobecný výrok (všetci, žiadni).', 'X znamená, že niečo existuje, teda čiastočný výrok (niektorí).', 'Pozri, ktorá časť je označená: S mimo P, alebo prienik S a P.'];
-HOWTO.vsyl = ['Nakresli tri kruhy pre tri termíny záveru a stredného termínu.', 'Najprv zakresli všeobecné premisy (tieň), až potom čiastočné (X).', 'Ak X môže ísť do dvoch častí, patrí na čiaru medzi ne.', 'Záver nekresli. Len sa pozri, či už v diagrame je: tieň tam, kde ho záver potrebuje, alebo X určite v jeho časti.'];
+HOWTO.vdraw = ['Nakresli dva kruhy, S vľavo a P vpravo.', '„Všetci S sú P“: časť S mimo P je prázdna, vyšrafovanieuj ju.', '„Žiadni S nie sú P“: prienik S a P je prázdny, vyšrafovanieuj ho.', '„Niektorí S sú P“: + do prieniku. „Niektorí S nie sú P“: + do časti S mimo P.'];
+HOWTO.vread = ['Šrafovanie znamená prázdnu časť, teda všeobecný výrok (všetci, žiadni).', '+ znamená, že niečo existuje, teda čiastočný výrok (niektorí).', 'Pozri, ktorá časť je označená: S mimo P, alebo prienik S a P.'];
+HOWTO.vsyl = ['Nakresli tri kruhy pre tri termíny záveru a stredného termínu.', 'Najprv zakresli všeobecné premisy (šrafovanie), až potom čiastočné (+).', 'Ak + môže ísť do dvoch častí, patrí na čiaru medzi ne.', 'Záver nekresli. Len sa pozri, či už v diagrame je: šrafovanie tam, kde ho záver potrebuje, alebo + určite v jeho časti.'];
 GLOSSARY.push(
   ['rozsah', 'Rozsah pojmu', 'Všetky veci, na ktoré sa pojem vzťahuje. Rozsah pojmu „pes“ sú všetky psy. Na Vennovom diagrame je to kruh.'],
-  ['vennov|vennove|vennovým|vennovho', 'Vennov diagram', 'Prekrývajúce sa kruhy, kde každý kruh je rozsah jedného pojmu. Vytieňovaná časť je prázdna, X znamená, že v časti niečo je.'],
+  ['vennov|vennove|vennovým|vennovho', 'Vennov diagram', 'Prekrývajúce sa kruhy, kde každý kruh je rozsah jedného pojmu. Vyšrafovanieovaná časť je prázdna, + znamená, že v časti niečo je.'],
   ['stredn[a-záäčďéíĺľňóôŕšťúýž]* termín', 'Stredný termín', 'Pojem, ktorý je v oboch premisách sylogizmu, ale nie v závere. Spája ich.'],
   ['kategorick', 'Kategorický výrok', 'Výrok typu všetci S sú P (A), žiadni S nie sú P (E), niektorí S sú P (I), niektorí S nie sú P (O).'],
 );
@@ -3681,19 +3688,19 @@ CHAPTERS.push(
 <div><p><b>Vylučovanie</b><br><span class="small muted">žiadny spoločný prvok: žiadna mačka nie je pes</span></p>${eulerSVG('vyl', 'mačka', 'pes')}</div>
 </div>
 ${box('tip', 'Ako to určiť', `<p>Polož si dve otázky: „Je každý S aj P?“ a „Je každý P aj S?“. Áno a áno je totožnosť, áno a nie podraďovanie, nie a áno nadraďovanie. Ak oboje nie, rozhodni, či majú niečo spoločné (kríženie), alebo nič (vylučovanie).</p>`)}
-<p>Takýmto kruhom, ktoré ukazujú skutočný vzťah, sa hovorí <b>Eulerove diagramy</b>. Vennove diagramy z nasledujúcej kapitoly kreslia kruhy vždy prekryté a vzťah vyznačujú tieňom a krížikom.</p>` },
+<p>Takýmto kruhom, ktoré ukazujú skutočný vzťah, sa hovorí <b>Eulerove diagramy</b>. Vennove diagramy z nasledujúcej kapitoly kreslia kruhy vždy prekryté a vzťah vyznačujú šrafovaním a znamienkom +.</p>` },
   { id: 'venn', part: 'Pojmy a Vennove diagramy', t: 'Vennove diagramy a sylogizmy', gens: ['vdraw'], html: `
 <p>Výroky o pojmoch, ktoré hovoria o celom rozsahu alebo jeho časti, sa volajú <b>kategorické výroky</b>. Sú štyri typy:</p>
 <div class="tt"><table class="truth"><thead><tr><th>typ</th><th>výrok</th><th>v predikátovej logike</th><th>diagram</th></tr></thead><tbody>
-<tr><td>A</td><td style="text-align:left">Všetci S sú P.</td><td>(x)(Sx → Px)</td><td style="text-align:left;white-space:normal">S mimo P je prázdne (tieň)</td></tr>
-<tr><td>E</td><td style="text-align:left">Žiadni S nie sú P.</td><td>(x)(Sx → ¬Px)</td><td style="text-align:left;white-space:normal">prienik S a P je prázdny (tieň)</td></tr>
-<tr><td>I</td><td style="text-align:left">Niektorí S sú P.</td><td>(∃x)(Sx ∧ Px)</td><td style="text-align:left;white-space:normal">X v prieniku S a P</td></tr>
-<tr><td>O</td><td style="text-align:left">Niektorí S nie sú P.</td><td>(∃x)(Sx ∧ ¬Px)</td><td style="text-align:left;white-space:normal">X v S mimo P</td></tr></tbody></table></div>
-<p>Vo <b>Vennovom diagrame</b> sa kruhy vždy prekrývajú. <b>Tieň</b> znamená, že časť je prázdna. <b>X</b> znamená, že v nej aspoň jedna vec je. Bez označenia nevieme nič.</p>
+<tr><td>A</td><td style="text-align:left">Všetci S sú P.</td><td>(x)(Sx → Px)</td><td style="text-align:left;white-space:normal">S mimo P je prázdne (šrafovanie)</td></tr>
+<tr><td>E</td><td style="text-align:left">Žiadni S nie sú P.</td><td>(x)(Sx → ¬Px)</td><td style="text-align:left;white-space:normal">prienik S a P je prázdny (šrafovanie)</td></tr>
+<tr><td>I</td><td style="text-align:left">Niektorí S sú P.</td><td>(∃x)(Sx ∧ Px)</td><td style="text-align:left;white-space:normal">+ v prieniku S a P</td></tr>
+<tr><td>O</td><td style="text-align:left">Niektorí S nie sú P.</td><td>(∃x)(Sx ∧ ¬Px)</td><td style="text-align:left;white-space:normal">+ v S mimo P</td></tr></tbody></table></div>
+<p>Vo <b>Vennovom diagrame</b> sa kruhy vždy prekrývajú. <b>Šrafovanie</b> znamená, že časť je prázdna. <b>+</b> znamená, že v nej aspoň jedna vec je. Bez označenia nevieme nič.</p>
 <div class="eulgrid">${['A', 'E', 'I', 'O'].map(q => { const w = vennOf(2, [{ q, s: 0, p: 1 }]); return `<div><p><b>${q}</b>: ${QTXT[q]('S', 'P')}</p>${vennSVG(2, { shade: w.shade, xs: w.xs, names: ['S', 'P'] })}</div>`; }).join('')}</div>
 <h4>Sylogizmus</h4>
 <p><b>Sylogizmus</b> má dve premisy a záver a v nich tri pojmy: S (podmet záveru), P (prísudok záveru) a <b>stredný termín</b> M, ktorý je v oboch premisách, ale nie v závere. Platnosť overíme tromi kruhmi:</p>
-<ol><li>Nakresli tri prekryté kruhy S, M, P.</li><li>Zakresli <b>všeobecné</b> premisy (A, E) tieňom.</li><li>Potom zakresli <b>čiastočné</b> premisy (I, O) krížikom. Ak X môže byť v dvoch častiach, kreslí sa <b>na čiaru</b> medzi ne.</li><li>Záver <b>nekresli</b>. Pozri sa, či už v diagrame je. Ak áno, úsudok je platný. Ak nie, je neplatný.</li></ol>
+<ol><li>Nakresli tri prekryté kruhy S, M, P.</li><li>Zakresli <b>všeobecné</b> premisy (A, E) šrafovaním.</li><li>Potom zakresli <b>čiastočné</b> premisy (I, O) znamienkom +. Ak + môže byť v dvoch častiach, kreslí sa <b>na čiaru</b> medzi ne.</li><li>Záver <b>nekresli</b>. Pozri sa, či už v diagrame je. Ak áno, úsudok je platný. Ak nie, je neplatný.</li></ol>
 <div class="ex"><p class="excap">Príklad: Všetci logici sú filozofi. Niektorí študenti sú logici. ∴ Niektorí študenti sú filozofi.</p>${(() => { const sy = { names: ['študenti', 'logici', 'filozofi'], prem: [{ q: 'A', s: 1, p: 2, txt: 'Všetci logici sú filozofi.' }, { q: 'I', s: 0, p: 1, txt: 'Niektorí študenti sú logici.' }], concl: { q: 'I', s: 0, p: 2, txt: 'Niektorí študenti sú filozofi.' } }; const ex = sylExplain(sy); return `<div class="vwrap">${vennSVG(3, { shade: ex.w.shade, xs: ex.w.xs, names: sy.names, hi: ex.hi })}</div>${ex.html}`; })()}</div>
 <div class="ex"><p class="excap">Príklad: Všetci psi sú cicavci. Niektorí cicavci sú vtáci. ∴ Niektorí psi sú vtáci.</p>${(() => { const sy = { names: ['psi', 'cicavci', 'vtáci'], prem: [{ q: 'A', s: 0, p: 1, txt: 'Všetci psi sú cicavci.' }, { q: 'I', s: 1, p: 2, txt: 'Niektorí cicavci sú vtáci.' }], concl: { q: 'I', s: 0, p: 2, txt: 'Niektorí psi sú vtáci.' } }; const ex = sylExplain(sy); return `<div class="vwrap">${vennSVG(3, { shade: ex.w.shade, xs: ex.w.xs, names: sy.names, hi: ex.hi })}</div>${ex.html}`; })()}</div>
 ${box('warn', 'Pozor na existenciu', `<p>Moderná logika (aj predikátová logika v skriptách) nepredpokladá, že veci, o ktorých hovorí všeobecný výrok, existujú. „Všetci S sú P“ len tvrdí, že žiadne S nie je mimo P, nie že nejaké S je. Preto z dvoch všeobecných premís nikdy neplynie čiastočný záver („niektorí…“).</p>`)}` },
@@ -3895,9 +3902,9 @@ const LEVELS = [
   { part: 'Pojmy a Vennove diagramy', t: 'Vzťahy medzi pojmami', mix: [['vrel', {}, 1]], d: [1, 4], n: 8, pass: 6,
     th: '<p>Rozsah pojmu sú všetky veci, na ktoré sa vzťahuje. Medzi rozsahmi dvoch pojmov je jeden z piatich vzťahov: <b>totožnosť</b> (rovnaký rozsah), <b>podraďovanie</b> (prvý je celý v druhom), <b>nadraďovanie</b> (prvý obsahuje druhý), <b>kríženie</b> (čiastočne sa prekrývajú) a <b>vylučovanie</b> (nemajú nič spoločné).</p>' },
   { part: 'Pojmy a Vennove diagramy', t: 'Vennov diagram: všetci, žiadni, niektorí', mix: [['vdraw', {}, 2], ['vread', {}, 1]], d: [1, 3], n: 8, pass: 6,
-    th: '<p>Vo Vennovom diagrame <b>tieň</b> znamená prázdnu časť a <b>X</b> znamená, že v nej niečo je.</p><ul><li><b>Všetci S sú P</b>: tieň v S mimo P.</li><li><b>Žiadni S nie sú P</b>: tieň v prieniku.</li><li><b>Niektorí S sú P</b>: X v prieniku.</li><li><b>Niektorí S nie sú P</b>: X v S mimo P.</li></ul><p>Na diagram ťukaj: prvé ťuknutie vytieňuje, druhé dá X, tretie vymaže.</p>' },
+    th: '<p>Vo Vennovom diagrame <b>šrafovanie</b> znamená prázdnu časť a <b>+</b> znamená, že v nej niečo je.</p><ul><li><b>Všetci S sú P</b>: šrafovanie v S mimo P.</li><li><b>Žiadni S nie sú P</b>: šrafovanie v prieniku.</li><li><b>Niektorí S sú P</b>: + v prieniku.</li><li><b>Niektorí S nie sú P</b>: + v S mimo P.</li></ul><p>Na diagram ťukaj: prvé ťuknutie vyšrafovanieuje, druhé dá +, tretie vymaže.</p>' },
   { part: 'Pojmy a Vennove diagramy', t: 'Sylogizmy s tromi kruhmi', mix: [['vsyl', {}, 1]], d: [1, 4], n: 6, pass: 5,
-    th: '<p>Nakresli tri kruhy (S, M, P). Najprv zakresli všeobecné premisy tieňom, potom čiastočné krížikom. Ak X môže byť v dvoch častiach, patrí na čiaru. Záver nekresli: ak už v diagrame je, úsudok je platný.</p>' },
+    th: '<p>Nakresli tri kruhy (S, M, P). Najprv zakresli všeobecné premisy šrafovaním, potom čiastočné znamienkom +. Ak + môže byť v dvoch častiach, patrí na čiaru. Záver nekresli: ak už v diagrame je, úsudok je platný.</p>' },
 ];
 
 function levelUnlocked(i) { return S.unlockAll || i === 0 || (S.levels[i - 1] && S.levels[i - 1].passed); }
@@ -4210,13 +4217,333 @@ ${box('warn', 'Najčastejšie chyby', `<ul><li>Zabudneš pridať <b>negáciu zá
 </tbody></table></div>
 ${box('tip', 'Ak váhaš', `<p>Zapíš si dve vety: „Každý S je P?“ a „Každý P je S?“. Potom zisti, či existuje niečo, čo je oboje. Rozhoduje <b>rozsah</b>, nie to, ako pojmy znejú.</p>`)}`,
   venn: `
-<h4>Tieň a krížik bežnou rečou</h4>
-<ul><li><b>Tieň</b> je „tu nikto nie je“. Používa sa pri „všetci“ a „žiadni“.</li><li><b>X</b> je „tu niekto je“. Používa sa pri „niektorí“.</li><li><b>Prázdna časť bez označenia</b> je „neviem“.</li></ul>
+<h4>Šrafovanie a znamienko + bežnou rečou</h4>
+<ul><li><b>Šrafovanie</b> je „tu nikto nie je“. Používa sa pri „všetci“ a „žiadni“.</li><li><b>+</b> je „tu niekto je“. Používa sa pri „niektorí“.</li><li><b>Prázdna časť bez označenia</b> je „neviem“.</li></ul>
 <p>Pozor na jemnosť: „Všetci S sú P“ v našom (booleovskom) výklade nehovorí, že nejaký S naozaj existuje. Len vylučuje S mimo P.</p>
 <div class="ex"><p class="excap">Neplatný sylogizmus: Všetky mačky sú zvieratá. Všetky psy sú zvieratá. ∴ Všetky mačky sú psy.</p><p>Obe premisy hovoria, že mačky aj psy sú „vo vnútri zvierat“. Nehovoria nič o vzťahu mačiek a psov navzájom. Stredný pojem (zvieratá) je len „spoločný domov“ a nespája ich. Preto záver nevyplýva a diagram po zakreslení oboch premís záver nepotvrdí.</p></div>
-${box('warn', 'Najčastejšie chyby pri kreslení', `<ul><li>Kreslíš záver do diagramu. Záver sa len <b>číta</b>.</li><li>Zakresľuješ čiastočnú premisu skôr než všeobecnú. Najprv tieň, až potom X.</li><li>X dáš do jednej časti, hoci premisa nehovorí, do ktorej z dvoch patrí. Patrí na čiaru medzi ne.</li></ul>`)}`,
+${box('warn', 'Najčastejšie chyby pri kreslení', `<ul><li>Kreslíš záver do diagramu. Záver sa len <b>číta</b>.</li><li>Zakresľuješ čiastočnú premisu skôr než všeobecnú. Najprv šrafovanie, až potom +.</li><li>+ dáš do jednej časti, hoci premisa nehovorí, do ktorej z dvoch patrí. Patrí na čiaru medzi ne.</li></ul>`)}`,
 };
 CHAPTERS.forEach(c => { if (EXTRA_THEORY5[c.id]) c.html += EXTRA_THEORY5[c.id]; });
+// ================= Vennove diagramy podľa cvičenia: zápis SaP, oblasti 1–7, logický štvorec, modusy =================
+TAGS.sq = ['Logický štvorec', 'vsq'];
+TAGS.mod = ['Modusy sylogizmov', 'vmod'];
+const V_LET = ['S', 'M', 'P'];
+// maska oblasti → číslo ako v cvičení (S vľavo hore, M vpravo hore, P dole)
+const V_NUM = { 1: 1, 3: 2, 2: 3, 5: 4, 7: 5, 6: 6, 4: 7 };
+const vNums = ms => [...ms].map(m => V_NUM[m]).sort((a, b) => a - b);
+const vList = a => (a.length <= 1 ? String(a[0]) : a.slice(0, -1).join(', ') + ' a ' + a[a.length - 1]);
+const sapParse = t => ({ q: t[1].toUpperCase(), s: V_LET.indexOf(t[0]), p: V_LET.indexOf(t[2]) });
+const sapStr = st => V_LET[st.s] + st.q.toLowerCase() + V_LET[st.p];
+// -1: platný aj bez predpokladu; 0/1/2: platný, ak S/M/P nie je prázdne (tradičný výklad); null: neplatný
+function sylExist(prem, concl) {
+  if (sylValid(3, prem, concl)) return -1;
+  for (let t = 0; t < 3; t++) if (sylValid(3, prem.concat([{ q: 'I', s: t, p: t }]), concl)) return t;
+  return null;
+}
+const vTermRegions = t => vRegions(3).filter(m => m & (1 << t));
+// zápis ako v cvičení: −1, −4, +5
+function vZapis(w, extra) {
+  const parts = vNums(w.shade).map(k => '−' + k);
+  w.xinfo.forEach(x => {
+    if (x.cand.length === 1) parts.push('+' + V_NUM[x.cand[0]]);
+    else if (x.cand.length === 2) parts.push('+' + vNums(x.cand).join('/') + ' (na čiare)');
+  });
+  if (extra) parts.push(extra);
+  return parts.join(', ');
+}
+function premStep(st, w) {
+  const rs = qRegions(3, st), a = V_LET[st.s], b = V_LET[st.p];
+  const lbl = `<b>${sapStr(st)}</b>${st.txt ? ` („${esc(st.txt)}“)` : ''}`;
+  if (st.q === 'A') return `${lbl}: každé ${a} je aj ${b}, preto časť ${a} mimo ${b} je prázdna. Vyšrafujeme oblasti ${vList(vNums(rs))}.`;
+  if (st.q === 'E') return `${lbl}: ${a} a ${b} nemajú nič spoločné, ich prienik je prázdny. Vyšrafujeme oblasti ${vList(vNums(rs))}.`;
+  const x = w.xinfo.find(z => z.st === st);
+  const where = st.q === 'I' ? `do prieniku ${a} a ${b}` : `do časti ${a} mimo ${b}`;
+  const all = vNums(rs), cand = vNums(x.cand), gone = all.filter(k => !cand.includes(k));
+  const goneTxt = gone.length === 1 ? `Oblasť ${gone[0]} je už vyšrafovaná, takže ` : gone.length ? `Oblasti ${vList(gone)} sú už vyšrafované, takže ` : '';
+  if (cand.length === 1) return `${lbl}: niečo patrí ${where}, teda do oblasti ${vList(all)}. ${goneTxt}+ dáme do oblasti ${cand[0]}.`;
+  if (cand.length === 2) return `${lbl}: niečo patrí ${where}, ale nevieme, či do oblasti ${cand[0]} alebo ${cand[1]}. Znamienko + preto dáme na čiaru medzi ne.`;
+  return `${lbl}: všetky oblasti, kam by malo ísť +, sú už vyšrafované. Premisy si odporujú.`;
+}
+function conclStep(sy, w, ex, key) {
+  const c = sy.concl, nums = vNums(qRegions(3, c)), cs = sapStr(c);
+  if (ex === -1) return qUniversal(c.q)
+    ? `Záver <b>${cs}</b> potrebuje vyšrafované oblasti ${vList(nums)}. Už vyšrafované sú, takže záver je v diagrame obsiahnutý a úsudok je <b>platný</b>.`
+    : `Záver <b>${cs}</b> potrebuje + v oblasti ${vList(nums)}. Znamienko + tam už určite je, takže úsudok je <b>platný</b>.`;
+  if (ex === null) return `Záver <b>${cs}</b> v diagrame nie je ani s predpokladom, že pojmy nie sú prázdne. Úsudok je <b>neplatný</b>.`;
+  const T = V_LET[ex], left = vNums(vTermRegions(ex).filter(m => !w.shade.has(m)));
+  return `Záver <b>${cs}</b> tvrdí, že niečo existuje, ale z premís ${w.xinfo.length ? 'samotných' : '(obe sú všeobecné)'} také + nevyplýva. V kruhu ${T} ostala nevyšrafovaná ${left.length === 1 ? `len oblasť ${left[0]}` : `oblasť ${vList(left)}`}. Ak predpokladáme, že ${T}${key ? ` (${esc(key[T])})` : ''} existujú, dáme tam + a záver už v diagrame je. Úsudok je <b>platný s predpokladom existencie ${T}</b>, tak ako ho chápe tradičná logika.`;
+}
+function modExplain(sy, ex, key) {
+  const w = vennOf(3, sy.prem);
+  const order = sy.prem.slice().sort((a, b) => (qUniversal(a.q) ? 0 : 1) - (qUniversal(b.q) ? 0 : 1));
+  const steps = order.map(p => `<li>${premStep(p, w)}</li>`);
+  if (sy.prem.some(p => qUniversal(p.q)) && sy.prem.some(p => !qUniversal(p.q)) && !qUniversal(sy.prem[0].q)) steps.unshift('<li>Najprv zakreslíme všeobecnú premisu (šrafovanie), až potom čiastočnú (+), hoci je napísaná skôr.</li>');
+  steps.push(`<li>${conclStep(sy, w, ex, key)}</li>`);
+  const xs = w.xs.slice();
+  let extra = '';
+  if (ex >= 0) {
+    const left = vTermRegions(ex).filter(m => !w.shade.has(m));
+    if (left.length === 1) { xs.push(V_CENT[3][left[0]]); extra = `+${V_NUM[left[0]]} (predpoklad: ${V_LET[ex]} existujú)`; }
+  }
+  return {
+    w,
+    svg: vennSVG(3, { shade: w.shade, xs, names: V_LET, hi: new Set(qRegions(3, sy.concl)) }),
+    html: `<ol class="sexpl">${steps.join('')}</ol><p style="margin-top:8px">Zápis ako v cvičení: <b>${vZapis(w, extra)}</b></p><p class="small muted">Zvýraznená je časť diagramu, o ktorej hovorí záver.</p>`,
+  };
+}
+// doplnok k pôvodným sylogizmom: zápis oblastí a vynechanie modusov platných len tradične
+const sylExplain0 = sylExplain;
+sylExplain = function (sy) { const r = sylExplain0(sy); r.html += `<p class="small" style="margin-top:6px">Zápis ako v cvičení (oblasti 1 až 7): <b>${vZapis(r.w)}</b></p>`; return r; };
+const genSyl0 = genSyl;
+genSyl = function (d, wantValid) {
+  for (let k = 0; k < 40; k++) { const sy = genSyl0(d, wantValid); if (!sy || sy.valid || sylExist(sy.prem, sy.concl) === null) return sy; }
+  return genSyl0(d, true);
+};
+
+// ---------- 24 platných modusov z cvičenia ----------
+const MOD_BANK = [
+  { n: 'Barbara', f: 1, pr: ['MaP', 'SaM'], c: 'SaP', t: ['Každý cicavec je stavovec.', 'Každá šelma je cicavec.', 'Každá šelma je stavovec.'], k: { S: 'šelmy', M: 'cicavce', P: 'stavovce' } },
+  { n: 'Barbara', f: 1, pr: ['MaP', 'SaM'], c: 'SaP', t: ['Každý človek je živočích.', 'Každý politik je človek.', 'Každý politik je živočích.'], k: { S: 'politici', M: 'ľudia', P: 'živočíchy' } },
+  { n: 'Barbari', f: 1, pr: ['MaP', 'SaM'], c: 'SiP', t: ['Všetky kríky sú dreviny.', 'Všetky chabzdy sú kríky.', 'Niektoré chabzdy sú dreviny.'], k: { S: 'chabzdy', M: 'kríky', P: 'dreviny' } },
+  { n: 'Celarent', f: 1, pr: ['MeP', 'SaM'], c: 'SeP', t: ['Žiadny koreňonožec nie je pásomnica.', 'Každá meňavka je koreňonožec.', 'Žiadna meňavka nie je pásomnica.'], k: { S: 'meňavky', M: 'koreňonožce', P: 'pásomnice' } },
+  { n: 'Celaront', f: 1, pr: ['MeP', 'SaM'], c: 'SoP', t: ['Žiadny článkonožec nie je mäkkýš.', 'Každá stonožka je článkonožec.', 'Niektoré stonožky nie sú mäkkýše.'], k: { S: 'stonožky', M: 'článkonožce', P: 'mäkkýše' } },
+  { n: 'Darii', f: 1, pr: ['MaP', 'SiM'], c: 'SiP', t: ['Všetci Rusi sú Slovania.', 'Niektorí Kyjevčania sú Rusi.', 'Niektorí Kyjevčania sú Slovania.'], k: { S: 'Kyjevčania', M: 'Rusi', P: 'Slovania' } },
+  { n: 'Ferio', f: 1, pr: ['MeP', 'SiM'], c: 'SoP', t: ['Žiaden článkonožec nie je obrúčkavec.', 'Niektoré pavúkovce sú článkonožce.', 'Niektoré pavúkovce nie sú obrúčkavce.'], k: { S: 'pavúkovce', M: 'článkonožce', P: 'obrúčkavce' } },
+  { n: 'Cesare', f: 2, pr: ['PeM', 'SaM'], c: 'SeP', t: ['Žiaden človek nemá krídla.', 'Každý orol má krídla.', 'Žiadny orol nie je človek.'], k: { S: 'orly', M: 'tvory s krídlami', P: 'ľudia' } },
+  { n: 'Cesaro', f: 2, pr: ['PeM', 'SaM'], c: 'SoP', t: ['Žiaden človek nemá krídla.', 'Každý orol má krídla.', 'Niektoré orly nie sú ľudia.'], k: { S: 'orly', M: 'tvory s krídlami', P: 'ľudia' } },
+  { n: 'Camestres', f: 2, pr: ['PaM', 'SeM'], c: 'SeP', t: ['Každá ryba má žiabre.', 'Žiaden cicavec nemá žiabre.', 'Žiaden cicavec nie je ryba.'], k: { S: 'cicavce', M: 'tvory so žiabrami', P: 'ryby' } },
+  { n: 'Camestros', f: 2, pr: ['PaM', 'SeM'], c: 'SoP', t: ['Každá ryba má žiabre.', 'Žiaden cicavec nemá žiabre.', 'Niektoré cicavce nie sú ryby.'], k: { S: 'cicavce', M: 'tvory so žiabrami', P: 'ryby' } },
+  { n: 'Festino', f: 2, pr: ['PeM', 'SiM'], c: 'SoP', t: ['Žiadna žena nie je muž.', 'Niektorí lekári sú muži.', 'Niektorí lekári nie sú ženy.'], k: { S: 'lekári', M: 'muži', P: 'ženy' } },
+  { n: 'Baroco', f: 2, pr: ['PaM', 'SoM'], c: 'SoP', t: ['Každá ryba má žiabre.', 'Niektoré vodné živočíchy nemajú žiabre.', 'Niektoré vodné živočíchy nie sú ryby.'], k: { S: 'vodné živočíchy', M: 'tvory so žiabrami', P: 'ryby' } },
+  { n: 'Darapti', f: 3, pr: ['MaP', 'MaS'], c: 'SiP', t: ['Všetky veľké diela stoja za prečítanie.', 'Všetky veľké diela sú epické.', 'Niektoré epické diela stoja za prečítanie.'], k: { S: 'epické diela', M: 'veľké diela', P: 'diela, ktoré stoja za prečítanie' } },
+  { n: 'Datisi', f: 3, pr: ['MaP', 'MiS'], c: 'SiP', t: ['Všetky nahosemenné rastliny sú kvitnúce.', 'Niektoré nahosemenné rastliny sú ihličnany.', 'Niektoré ihličnany sú kvitnúce.'], k: { S: 'ihličnany', M: 'nahosemenné rastliny', P: 'kvitnúce rastliny' } },
+  { n: 'Felapton', f: 3, pr: ['MeP', 'MaS'], c: 'SoP', t: ['Žiadna dvojklíčna rastlina nie je výtrusná.', 'Každá dvojklíčna rastlina je krytosemenná.', 'Niektoré krytosemenné rastliny nie sú výtrusné.'], k: { S: 'krytosemenné rastliny', M: 'dvojklíčne rastliny', P: 'výtrusné rastliny' } },
+  { n: 'Bocardo', f: 3, pr: ['MoP', 'MaS'], c: 'SoP', t: ['Niektoré huby nie sú jedovaté.', 'Každá huba je výtrusná.', 'Niektoré výtrusné organizmy nie sú jedovaté.'], k: { S: 'výtrusné organizmy', M: 'huby', P: 'jedovaté organizmy' } },
+  { n: 'Ferison', f: 3, pr: ['MeP', 'MiS'], c: 'SoP', t: ['Žiadna pleseň nie je kvitnúca.', 'Niektoré plesne sú saprofytické.', 'Niektoré saprofytické organizmy nie sú kvitnúce.'], k: { S: 'saprofytické organizmy', M: 'plesne', P: 'kvitnúce organizmy' } },
+  { n: 'Disamis', f: 3, pr: ['MiP', 'MaS'], c: 'SiP', t: ['Niektoré plazy sú jedovaté.', 'Každý plaz je mnohobunkovec.', 'Niektoré mnohobunkovce sú jedovaté.'], k: { S: 'mnohobunkovce', M: 'plazy', P: 'jedovaté organizmy' } },
+  { n: 'Bramantip', f: 4, pr: ['PaM', 'MaS'], c: 'SiP', t: ['Všetky drsnokožce sú stavovce.', 'Každý stavovec je mnohobunkovec.', 'Niektoré mnohobunkovce sú drsnokožce.'], k: { S: 'mnohobunkovce', M: 'stavovce', P: 'drsnokožce' } },
+  { n: 'Camenes', f: 4, pr: ['PaM', 'MeS'], c: 'SeP', t: ['Každý trojuholník je mnohouholník.', 'Žiaden mnohouholník nie je kruh.', 'Žiaden kruh nie je trojuholník.'], k: { S: 'kruhy', M: 'mnohouholníky', P: 'trojuholníky' } },
+  { n: 'Camenos (Fapesmo)', f: 4, pr: ['PaM', 'MeS'], c: 'SoP', t: ['Každý poslanec je človek.', 'Žiadny človek nie je had.', 'Niektoré hady nie sú poslanci.'], k: { S: 'hady', M: 'ľudia', P: 'poslanci' } },
+  { n: 'Dimaris', f: 4, pr: ['PiM', 'MaS'], c: 'SiP', t: ['Niektorí poslanci sú paranoici.', 'Každý paranoik je duševne chorý.', 'Niektorí duševne chorí sú poslanci.'], k: { S: 'duševne chorí', M: 'paranoici', P: 'poslanci' } },
+  { n: 'Fesapo', f: 4, pr: ['PeM', 'MaS'], c: 'SoP', t: ['Žiadna žaba nie je jeleň.', 'Každý jeleň je párnokopytník.', 'Niektoré párnokopytníky nie sú žaby.'], k: { S: 'párnokopytníky', M: 'jelene', P: 'žaby' } },
+  { n: 'Fresison', f: 4, pr: ['PeM', 'MiS'], c: 'SoP', t: ['Žiaden pilot nie je nevidomý.', 'Niektorí nevidomí sú muzikanti.', 'Niektorí muzikanti nie sú piloti.'], k: { S: 'muzikanti', M: 'nevidomí', P: 'piloti' } },
+];
+function modSy(b) {
+  const prem = b.pr.map((x, i) => Object.assign(sapParse(x), { txt: b.t[i] }));
+  const concl = Object.assign(sapParse(b.c), { txt: b.t[2] });
+  return { names: V_LET, prem, concl, b };
+}
+const modForm = (pr, c) => `${pr.join(', ')} ∴ ${c}`;
+function modDistractors(b) {
+  const out = new Set([modForm(b.pr, b.c)]);
+  const swap = t => t[2] + t[1] + t[0];
+  const reQ = (t, q) => t[0] + q + t[2];
+  const cands = [
+    modForm([swap(b.pr[0]), b.pr[1]], b.c), modForm([b.pr[0], swap(b.pr[1])], b.c), modForm(b.pr, swap(b.c)),
+    ...'aeio'.split('').flatMap(q => [modForm([reQ(b.pr[0], q), b.pr[1]], b.c), modForm([b.pr[0], reQ(b.pr[1], q)], b.c), modForm(b.pr, reQ(b.c, q))]),
+  ];
+  for (const x of shuffle(cands)) { if (out.size >= 4) break; out.add(x); }
+  return [...out];
+}
+GEN.vmod = {
+  label: 'Modusy sylogizmov (cvičenie)', desc: 'Barbara, Celarent… zakresli do Vennovho diagramu s oblasťami 1 až 7',
+  gen(d) {
+    const b = pick(MOD_BANK), sy = modSy(b), ex = sylExist(sy.prem, sy.concl);
+    const askForm = d >= 3, right = modForm(b.pr, b.c);
+    const verdictVal = ex === -1 ? 'ok' : ex === null ? 'no' : V_LET[ex];
+    return {
+      trains: ['mod'],
+      mount(el, done) {
+        const tags = [];
+        let allOk = true, reported = false;
+        el.innerHTML = `<p class="q">Zakresli premisy do Vennovho diagramu a rozhodni, či záver vyplýva.</p>
+<div class="hardtext" style="line-height:1.7"><b>${esc(b.n)}</b> <span class="muted">(${b.f}. figúra)</span><br>${esc(b.t[0])}<br>${esc(b.t[1])}<br><span class="muted">∴</span> ${esc(b.t[2])}</div>
+<p class="small muted" style="margin-top:6px">S = ${esc(b.k.S)}, M = ${esc(b.k.M)}, P = ${esc(b.k.P)}</p>
+<div class="s0"></div><div class="vwrap ved"></div><div class="row s1" style="margin-top:10px"><button class="btn primary chk">Skontrolovať diagram</button><button class="btn ghost show">Ukázať riešenie</button></div><div class="s2"></div><div class="fb"></div>`;
+        const s0 = $('.s0', el);
+        if (!askForm) s0.innerHTML = `<p class="small">Zápis: <b>${right}</b></p>`;
+        else {
+          s0.innerHTML = '<p class="q" style="margin-top:8px">Najprv: aký je zápis tohto sylogizmu?</p><div class="choices col"></div><div class="s0fb"></div>';
+          choiceButtons($('.choices', s0), shuffle(modDistractors(b)).map(x => ({ label: x, value: x })), u => {
+            const ok = u === right;
+            if (!ok) { allOk = false; tags.push('mod'); }
+            $('.s0fb', s0).innerHTML = `<p class="small" style="margin-top:6px">${ok ? 'Správne.' : `Nie. Správne je <b>${right}</b>.`} Podmet záveru je S, prísudok záveru P a M je stredný termín, ktorý v závere chýba.</p>`;
+            return right;
+          });
+        }
+        const ed = vennEditor($('.ved', el), 3, V_LET);
+        const finish = () => { if (!reported) { reported = true; done({ ok: allOk, tags }); } };
+        const solution = () => { const e = modExplain(sy, ex, b.k); $('.ved', el).innerHTML = e.svg; return e.html; };
+        const ask = () => {
+          $('.s2', el).innerHTML = '<p class="q" style="margin-top:12px">Vyplýva záver z premís?</p><div class="choices col"></div>';
+          const opts = [{ label: 'Áno, záver už je v diagrame', value: 'ok' }].concat(V_LET.map(L => ({ label: `Áno, ale len ak predpokladáme, že ${L} (${b.k[L]}) existujú`, value: L })), [{ label: 'Nie, úsudok je neplatný', value: 'no' }]);
+          choiceButtons($('.choices', $('.s2', el)), opts, u => {
+            const ok = u === verdictVal;
+            if (!ok) { allOk = false; tags.push('mod'); }
+            feedback($('.fb', el), ok ? 'ok' : 'bad', ok ? 'Správne' : 'Nie celkom', solution());
+            finish();
+            return verdictVal;
+          });
+        };
+        $('.chk', el).addEventListener('click', () => {
+          const r = checkDrawing(3, sy.prem, ed);
+          ed.lock(); $('.chk', el).disabled = true; $('.show', el).disabled = true;
+          if (!r.ok) { allOk = false; tags.push('syl'); }
+          $('.ved', el).innerHTML = vennSVG(3, { shade: r.want.shade, xs: r.want.xs, names: V_LET });
+          feedback($('.fb', el), r.ok ? 'ok' : 'bad', r.ok ? 'Diagram je správne' : 'Diagram nie je celkom správne', (r.ok ? '' : r.msgs.map(m => `<p>${m}</p>`).join('')) + `<p>Zápis premís: <b>${vZapis(r.want)}</b></p><p class="small muted">Diagram teraz ukazuje správne zakreslené premisy.</p>`);
+          ask();
+        });
+        $('.show', el).addEventListener('click', () => {
+          ed.lock(); $('.chk', el).disabled = true; $('.show', el).disabled = true;
+          allOk = false; tags.push('mod');
+          feedback($('.fb', el), 'info', 'Riešenie', solution());
+          finish();
+        });
+      },
+    };
+  },
+};
+
+// ---------- logický štvorec ----------
+const SQ_BANK = [
+  ['Každý študent je športovec.', 'Žiadny študent nie je športovec.', 'Niektorí študenti sú športovci.', 'Niektorí študenti nie sú športovci.'],
+  ['Každý cicavec je stavovec.', 'Žiadny cicavec nie je stavovec.', 'Niektoré cicavce sú stavovce.', 'Niektoré cicavce nie sú stavovce.'],
+  ['Každá huba je jedlá.', 'Žiadna huba nie je jedlá.', 'Niektoré huby sú jedlé.', 'Niektoré huby nie sú jedlé.'],
+  ['Každý plaz je jedovatý.', 'Žiadny plaz nie je jedovatý.', 'Niektoré plazy sú jedovaté.', 'Niektoré plazy nie sú jedovaté.'],
+  ['Každý lekár je muž.', 'Žiadny lekár nie je muž.', 'Niektorí lekári sú muži.', 'Niektorí lekári nie sú muži.'],
+  ['Každá ryba má žiabre.', 'Žiadna ryba nemá žiabre.', 'Niektoré ryby majú žiabre.', 'Niektoré ryby nemajú žiabre.'],
+  ['Každý trojuholník je mnohouholník.', 'Žiadny trojuholník nie je mnohouholník.', 'Niektoré trojuholníky sú mnohouholníky.', 'Niektoré trojuholníky nie sú mnohouholníky.'],
+  ['Každý poslanec je právnik.', 'Žiadny poslanec nie je právnik.', 'Niektorí poslanci sú právnici.', 'Niektorí poslanci nie sú právnici.'],
+];
+const SQ_REL = { AO: 'kontradiktorickosť', EI: 'kontradiktorickosť', AE: 'kontrárnosť', IO: 'subkontrárnosť', AI: 'subalternácia', EO: 'subalternácia' };
+const sqRel = (a, b) => SQ_REL[a + b] || SQ_REL[b + a];
+function sqInfer(a, va, b) {
+  const r = sqRel(a, b);
+  if (r === 'kontradiktorickosť') return !va;
+  if (r === 'kontrárnosť') return va ? false : null;
+  if (r === 'subkontrárnosť') return va ? null : true;
+  return a === 'A' || a === 'E' ? (va ? true : null) : (va ? null : false);
+}
+const SQ_WHY = {
+  kontradiktorickosť: 'Kontradiktorické výroky (SaP a SoP, SeP a SiP) majú vždy opačnú pravdivostnú hodnotu: práve jeden z nich je pravdivý.',
+  kontrárnosť: 'Kontrárne výroky (SaP a SeP) nemôžu byť oba pravdivé, ale môžu byť oba nepravdivé. Z pravdivosti jedného vyplýva nepravdivosť druhého, z nepravdivosti nevyplýva nič.',
+  subkontrárnosť: 'Subkontrárne výroky (SiP a SoP) nemôžu byť oba nepravdivé, ale môžu byť oba pravdivé. Z nepravdivosti jedného vyplýva pravdivosť druhého, z pravdivosti nevyplýva nič.',
+  subalternácia: 'Pri subalternácii (SaP a SiP, SeP a SoP) sa pravdivosť prenáša zhora nadol, zo všeobecného výroku na čiastočný, a nepravdivosť zdola nahor. Opačným smerom nevyplýva nič.',
+};
+const SQ_SAP = { A: 'SaP', E: 'SeP', I: 'SiP', O: 'SoP' };
+function squareSVG() {
+  return `<svg class="lsq" viewBox="0 0 320 230" role="img" aria-label="Logický štvorec"><g class="lsq-l"><line x1="70" y1="36" x2="250" y2="36"/><line x1="70" y1="196" x2="250" y2="196"/><line x1="44" y1="50" x2="44" y2="180"/><line x1="276" y1="50" x2="276" y2="180"/><line x1="68" y1="50" x2="252" y2="182"/><line x1="252" y1="50" x2="68" y2="182"/></g>
+<g class="lsq-t"><text x="44" y="41">SaP</text><text x="276" y="41">SeP</text><text x="44" y="201">SiP</text><text x="276" y="201">SoP</text></g>
+<g class="lsq-s"><text x="160" y="28">kontrárnosť</text><text x="160" y="216">subkontrárnosť</text><text x="160" y="120">kontradiktorickosť</text><text transform="translate(30 115) rotate(-90)">subalternácia</text><text transform="translate(290 115) rotate(90)">subalternácia</text></g></svg>`;
+}
+GEN.vsq = {
+  label: 'Logický štvorec', desc: 'Čo vieme o SaP, SeP, SiP, SoP, keď poznáme pravdivosť jedného z nich?',
+  gen(d) {
+    const row = pick(SQ_BANK), Q = 'AEIO';
+    let a = pick(Q), b = pick(Q.replace(a, ''));
+    const words = d >= 2;
+    const say = q => (words ? `„${row[Q.indexOf(q)]}“ (${SQ_SAP[q]})` : SQ_SAP[q]);
+    const relQ = d >= 3 && Math.random() < 0.35;
+    const va = Math.random() < 0.5;
+    const ans = sqInfer(a, va, b), rel = sqRel(a, b);
+    return {
+      trains: ['sq'],
+      mount(el, done) {
+        if (relQ) {
+          el.innerHTML = `<p class="q">Aký vzťah je v logickom štvorci medzi výrokmi ${say(a)} a ${say(b)}?</p><div class="choices col"></div><div class="fb"></div>`;
+          choiceButtons($('.choices', el), ['kontrárnosť', 'subkontrárnosť', 'kontradiktorickosť', 'subalternácia'].map(x => ({ label: x, value: x })), u => {
+            const ok = u === rel;
+            feedback($('.fb', el), ok ? 'ok' : 'bad', ok ? 'Správne' : `Nie, je to ${rel}`, `<p>${SQ_WHY[rel]}</p><div class="vwrap">${squareSVG()}</div>`);
+            done({ ok, tags: ok ? [] : ['sq'] });
+            return rel;
+          });
+          return;
+        }
+        el.innerHTML = `<p class="q">Výrok ${say(a)} je <b>${va ? 'pravdivý' : 'nepravdivý'}</b>. Čo vieme o výroku ${say(b)}?</p><div class="choices col"></div><div class="fb"></div>`;
+        const key = ans === null ? 'n' : ans ? 't' : 'f';
+        choiceButtons($('.choices', el), [{ label: 'Je pravdivý', value: 't' }, { label: 'Je nepravdivý', value: 'f' }, { label: 'Nedá sa určiť', value: 'n' }], u => {
+          const ok = u === key;
+          const res = ans === null ? 'jeho pravdivosť sa nedá určiť' : ans ? 'je pravdivý' : 'je nepravdivý';
+          feedback($('.fb', el), ok ? 'ok' : 'bad', ok ? 'Správne' : 'Nie', `<p>${SQ_SAP[a]} a ${SQ_SAP[b]}: <b>${rel}</b>. ${SQ_WHY[rel]}</p><p>Preto ${SQ_SAP[b]} ${res}.</p><div class="vwrap">${squareSVG()}</div>`);
+          done({ ok, tags: ok ? [] : ['sq'] });
+          return key;
+        });
+      },
+    };
+  },
+};
+HOWTO.vsq = ['Nájdi oba výroky v štvorci: hore všeobecné (SaP, SeP), dole čiastočné (SiP, SoP), vľavo kladné, vpravo záporné.', 'Uhlopriečka je kontradiktorickosť: hodnoty sú vždy opačné.', 'Horná strana (kontrárnosť): oba nemôžu byť pravdivé. Dolná (subkontrárnosť): oba nemôžu byť nepravdivé.', 'Zvislá strana (subalternácia): pravda ide zhora nadol, nepravda zdola nahor. Inak sa nedá určiť.'];
+HOWTO.vmod = ['Urči S (podmet záveru), P (prísudok záveru) a M (stredný termín, v závere nie je).', 'Zakresli najprv všeobecné premisy (a, e) šrafovaním, potom čiastočné (i, o) znamienkom +.', 'Oblasti sú očíslované ako v cvičení: 1 len S, 2 S a M, 3 len M, 4 S a P, 5 všetky tri, 6 M a P, 7 len P.', 'Záver nekresli, len skontroluj, či už v diagrame je. Ak záver hovorí „niektoré“, ale + nikde nie je, skús predpoklad, že niektorý pojem nie je prázdny.'];
+GLOSSARY.push(
+  ['logick[a-záäčďéíĺľňóôŕšťúýž]* štvor', 'Logický štvorec', 'Schéma vzťahov medzi výrokmi SaP, SeP, SiP a SoP: kontrárnosť, subkontrárnosť, kontradiktorickosť a subalternácia.'],
+  ['kontradiktorick', 'Kontradiktorickosť', 'Vzťah SaP a SoP, SeP a SiP: výroky majú vždy opačnú pravdivostnú hodnotu.'],
+  ['subalternáci', 'Subalternácia', 'Vzťah SaP a SiP, SeP a SoP: z pravdivého všeobecného výroku vyplýva pravdivý čiastočný.'],
+  ['modus|modusy|modusov', 'Modus sylogizmu', 'Typy výrokov v premisách a závere, napríklad AAA. Mená ako Barbara ich nesú v samohláskach.'],
+  ['figúr', 'Figúra sylogizmu', 'Poloha stredného termínu M v premisách. Sú štyri: M*P S*M, P*M S*M, M*P M*S, P*M M*S.'],
+);
+
+// ---------- teória ----------
+(function () {
+  const vEx = (b, steps) => { const sy = modSy(b), ex = sylExist(sy.prem, sy.concl), e = modExplain(sy, ex, b.k); return `<div class="ex"><p class="excap">${esc(b.n)}, ${b.f}. figúra</p><p><b>${b.pr.join(', ')} ∴ ${b.c}</b></p><p class="small muted">${esc(b.t[0])} ${esc(b.t[1])} ∴ ${esc(b.t[2])}</p><div class="vwrap">${e.svg}</div>${e.html}</div>`; };
+  const bar = MOD_BANK[1];
+  const stepSvg = (shade, hi) => `<div class="vwrap">${vennSVG(3, { shade: new Set(shade), names: V_LET, hi: hi ? new Set(hi) : undefined })}</div>`;
+  const nums = `<div class="vwrap">${vennSVG(3, { names: V_LET })}</div>`;
+  const byFig = [1, 2, 3, 4].map(f => `<tr><td>${f}.</td><td style="text-align:left;white-space:normal">${MOD_BANK.filter((b, i) => b.f === f && !(b.n === 'Barbara' && i === 1)).map(b => { const sy = modSy(b), ex = sylExist(sy.prem, sy.concl); return `${esc(b.n)}${ex >= 0 ? '*' : ''}`; }).join(', ')}</td></tr>`).join('');
+  const html = `
+<p>V cvičení sa kategorické výroky zapisujú skratkou s písmenami <b>a, e, i, o</b>. Pochádzajú z latinských slov <b>a</b>ff<b>i</b>rmo (tvrdím) a n<b>e</b>g<b>o</b> (popieram): prvá samohláska je všeobecný, druhá čiastočný výrok.</p>
+<div class="tt"><table class="truth"><thead><tr><th>zápis</th><th>názov</th><th>príklad</th></tr></thead><tbody>
+<tr><td>SaP</td><td style="text-align:left">všeobecný kladný</td><td style="text-align:left">Všetky S sú P.</td></tr>
+<tr><td>SeP</td><td style="text-align:left">všeobecný záporný</td><td style="text-align:left">Žiadne S nie je P.</td></tr>
+<tr><td>SiP</td><td style="text-align:left">čiastočný kladný</td><td style="text-align:left">Niektoré S sú P.</td></tr>
+<tr><td>SoP</td><td style="text-align:left">čiastočný záporný</td><td style="text-align:left">Niektoré S nie sú P.</td></tr></tbody></table></div>
+<h4>Logický štvorec</h4>
+<div class="vwrap">${squareSVG()}</div>
+<ul><li><b>Kontradiktorickosť</b> (uhlopriečky): SaP a SoP, SeP a SiP majú vždy opačnú hodnotu. Ak je SaP pravdivý, SoP je nepravdivý, a naopak.</li>
+<li><b>Kontrárnosť</b> (hore): SaP a SeP nemôžu byť oba pravdivé, môžu byť oba nepravdivé.</li>
+<li><b>Subkontrárnosť</b> (dole): SiP a SoP nemôžu byť oba nepravdivé, môžu byť oba pravdivé.</li>
+<li><b>Subalternácia</b> (po stranách): ak platí SaP, platí aj SiP; ak platí SeP, platí aj SoP. Nepravdivosť ide opačne: ak neplatí SiP, neplatí ani SaP.</li></ul>
+${box('tip', 'Pomôcka', '<p>Pravda tečie zhora nadol, nepravda zdola nahor. Uhlopriečka všetko obráti. Čo nevyplýva zo strán ani z uhlopriečky, sa nedá určiť.</p>')}
+<h4>Figúry sylogizmu</h4>
+<p>Sylogizmus má tri termíny: <b>S</b> je podmet záveru, <b>P</b> prísudok záveru a <b>M</b> stredný termín, ktorý je v oboch premisách, ale v závere nie. Podľa toho, kde v premisách stojí M, rozlišujeme štyri figúry (* je a, e, i alebo o):</p>
+<div class="tt"><table class="truth"><thead><tr><th></th><th>1.</th><th>2.</th><th>3.</th><th>4.</th></tr></thead><tbody>
+<tr><td>1. premisa</td><td>M*P</td><td>P*M</td><td>M*P</td><td>P*M</td></tr>
+<tr><td>2. premisa</td><td>S*M</td><td>S*M</td><td>M*S</td><td>M*S</td></tr>
+<tr><td>záver</td><td>S*P</td><td>S*P</td><td>S*P</td><td>S*P</td></tr></tbody></table></div>
+<h4>Oblasti 1 až 7 a zápis</h4>
+<p>Tri kruhy S (vľavo hore), M (vpravo hore) a P (dole) rozdelia diagram na sedem oblastí, očíslovaných ako v cvičení: <b>1</b> len S, <b>2</b> S a M, <b>3</b> len M, <b>4</b> S a P, <b>5</b> všetky tri, <b>6</b> M a P, <b>7</b> len P.</p>
+${nums}
+<p>Ak dvojica termínov nemá spoločné prvky, príslušnú časť <b>vyšrafujeme</b> (je prázdna). Ak v časti niečo určite je, dáme do nej <b>znamienko +</b>. Výsledok sa zapisuje skrátene: <b>−1, −4</b> sú vyšrafované oblasti, <b>+5</b> je znamienko v oblasti 5. Pri SoP („niektoré S nie sú P“) ide + do časti S mimo P.</p>
+<h4>Barbara po krokoch</h4>
+<div class="ex"><p class="excap">Barbara, 1. figúra</p><p><b>MaP, SaM ∴ SaP</b></p><p class="small muted">${esc(bar.t.join(' '))}</p>
+<p><b>1. MaP</b> („${esc(bar.t[0])}“): každé M je v P, takže časť M mimo P je prázdna. Vyšrafujeme oblasti 2 a 3.</p>${stepSvg([3, 2])}
+<p><b>2. SaM</b> („${esc(bar.t[1])}“): vyšrafujeme časť S mimo M, teda oblasti 1 a 4. Nevyšrafovaný musí zostať ich prienik.</p>${stepSvg([3, 2, 1, 5])}
+<p><b>3. Záver SaP</b> („${esc(bar.t[2])}“) nekreslíme, len čítame. SaP potrebuje prázdnu časť S mimo P, teda oblasti 1 a 2. Obe sú už vyšrafované, takže záver vyplýva. Zápis: <b>−1, −2, −3, −4</b>.</p>${stepSvg([3, 2, 1, 5], [1, 3])}</div>
+<h4>Ďalšie príklady z cvičenia</h4>
+${['Celarent', 'Darii', 'Ferio', 'Bocardo'].map(n => vEx(MOD_BANK.find(b => b.n === n))).join('')}
+<h4>Platné modusy podľa figúr</h4>
+<p>Samohlásky v mene modusu udávajú typy výrokov v poradí 1. premisa, 2. premisa, záver. <b>Barbara</b> je teda AAA, <b>Celarent</b> EAE, <b>Darii</b> AII.</p>
+<div class="tt"><table class="truth"><thead><tr><th>figúra</th><th>modusy</th></tr></thead><tbody>${byFig}</tbody></table></div>
+${box('warn', 'Modusy s hviezdičkou', `<p>Modusy označené * (napríklad Barbari, Darapti, Bramantip) majú dve všeobecné premisy a čiastočný záver. Platia len vtedy, keď predpokladáme, že niektorý pojem <b>nie je prázdny</b>. Tak ich chápe tradičná logika a tak sú aj v cvičení. V diagrame sa to prejaví tak, že v kruhu toho pojmu ostane nevyšrafovaná jediná oblasť a do nej dáme +. Moderná (booleovská) logika tento predpoklad nerobí, preto ich v ostatných úlohách aplikácie nenájdeš.</p>`)}
+${vEx(MOD_BANK.find(b => b.n === 'Darapti'))}`;
+  const i = CHAPTERS.findIndex(c => c.id === 'venn');
+  CHAPTERS.splice(i + 1, 0, { id: 'sylcv', part: 'Pojmy a Vennove diagramy', t: 'Logický štvorec a modusy sylogizmov', gens: ['vmod'], html });
+  const vc = CHAPTERS[i];
+  vc.html = vc.html.replace('nikdy neplynie čiastočný záver („niektorí…“).', 'bez ďalšieho predpokladu neplynie čiastočný záver („niektorí…“). Tradičná logika, z ktorej vychádza aj cvičenie, predpokladá, že pojmy nie sú prázdne, a vtedy platia aj modusy ako Barbari či Darapti. Viac v kapitole Logický štvorec a modusy sylogizmov.');
+})();
+LEVELS.push(
+  { part: 'Pojmy a Vennove diagramy', t: 'Logický štvorec', mix: [['vsq', {}, 1]], d: [1, 3], n: 8, pass: 6,
+    th: '<p>Výroky SaP, SeP, SiP a SoP tvoria <b>logický štvorec</b>.</p><ul><li><b>Kontradiktorickosť</b> (SaP a SoP, SeP a SiP): vždy opačná hodnota.</li><li><b>Kontrárnosť</b> (SaP a SeP): nemôžu byť oba pravdivé.</li><li><b>Subkontrárnosť</b> (SiP a SoP): nemôžu byť oba nepravdivé.</li><li><b>Subalternácia</b> (SaP a SiP, SeP a SoP): pravda ide zhora nadol, nepravda zdola nahor.</li></ul>' },
+  { part: 'Pojmy a Vennove diagramy', t: 'Modusy sylogizmov z cvičenia', mix: [['vmod', {}, 1]], d: [1, 4], n: 6, pass: 5,
+    th: '<p>Úlohy z cvičenia: Barbara, Celarent, Darii, Ferio a ďalšie, so skutočnými vetami. Oblasti diagramu sú očíslované 1 až 7 (1 len S, 2 S a M, 3 len M, 4 S a P, 5 všetky tri, 6 M a P, 7 len P). Najprv vyšrafuj všeobecné premisy, potom daj + pre čiastočné. Na vyšších úrovniach najprv určíš zápis, napríklad MaP, SaM ∴ SaP.</p><p>Pri modusoch ako Barbari alebo Darapti treba predpokladať, že niektorý pojem nie je prázdny.</p>' },
+);
+LEVEL_CH.push(['sylcv'], ['sylcv']);
+(PRACTICE.find(g => g[0] === 'Pojmy a Vennove diagramy') || [0, []])[1].push('vsq', 'vmod');
+const chapterFor2 = chapterFor;
+chapterFor = function (id, opts) {
+  if (id === 'vsq' || id === 'vmod') return CHAPTERS.findIndex(c => c.id === 'sylcv');
+  return chapterFor2(id, opts);
+};
+
 window.addEventListener('hashchange', route);
 route();
 initSync();
